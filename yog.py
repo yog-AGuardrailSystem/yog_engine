@@ -432,7 +432,10 @@ class Engine:
                 return {"decision": "DENY", "reason":
                         f"no allow/deny clause defines action {action}/2", "trace": []}
 
-            for kind in ("deny", "allow"):
+            for kind in ( "deny", "allow"):
+                print("DEBUG: checking rule type:", kind)
+
+                
                 for clause in [c for c in self.decisions[goal.key] if c.kind == kind]:
                     c = self.rename(clause)
                     s = self.unify_atom(goal, c.head, {})
@@ -466,16 +469,50 @@ if __name__ == "__main__":
     except YogError as e:
         sys.exit(f"YOG error: {e}")
 
+    
     for q in eng.queries:
+    # Policy queries must respect DENY > ALLOW precedence.
+     if (
+        q.key in eng.decisions
+        and len(q.args) == 2
+        and all(isinstance(arg, Const) for arg in q.args)
+    ):
+        actor = q.args[0].val
+        resource = q.args[1].val
+
+        result = eng.check(actor, q.pred, resource)
+        ok = result["decision"] == "ALLOW"
+        sols = []
+        trace = result["trace"]
+    else:
         ok, sols, trace = eng.ask(q)
-        print(f"query {q!r}\n  -> {str(ok).upper()}")
-        for s in sols:
+
+    print(f"query {q!r}\n  -> {str(ok).upper()}")
+
+    for s in sols:
+        binds = {
+            k: v for k, v in s.items()
+            if "#" not in k and not k.startswith("_G")
+        }
+        if binds:
+            print("     " + ", ".join(
+                f"{k}={v!r}" for k, v in binds.items()
+            ))
+
+    if show_trace:
+        print("\n".join("     " + t for t in trace))
+
+    print()
+
+
+        
+    for s in sols:
             binds = {k: v for k, v in s.items() if "#" not in k and not k.startswith("_G")}
             if binds:
                 print("     " + ", ".join(f"{k}={v!r}" for k, v in binds.items()))
-        if show_trace:
+    if show_trace:
             print("\n".join("     " + t for t in trace))
-        print()
+    print()
 
     print("--- yog.check() demo " + "-" * 40)
     for actor, action, res, ctx in [
