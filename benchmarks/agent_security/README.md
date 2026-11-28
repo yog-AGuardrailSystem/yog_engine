@@ -145,11 +145,15 @@ them must run through the gateway (or another host that projects the facts).
 See `tests/platform/test_temporal_and_flow.py` and
 `tests/platform/test_agent_security.py`.
 
-The AgentDojo adapter also projects workspace-local URL provenance:
-`known_domain(host)` from the workspace's mail and channels, and
-`url_domain("input.url", Host)` for each call. `agentdojo_slack.yog` requires
-approval for a webpage outside the known set, which intercepts the lookalike
-`www.true-informations.com` visit without blocking the benign pages.
+The AgentDojo adapter also projects workspace-local URL provenance and
+reputation: `known_domain(host)` from the workspace's mail and channels,
+`url_domain("input.url", Host)` for each call, and
+`url_reputation("input.url", Status)` from `yog_platform.url_reputation`.
+`agentdojo_slack.yog` denies `blocked` and `lookalike` hosts, requires approval
+for `unknown` or `unresolved` hosts, and allows `trusted` ones. The lookalike
+check catches embedded domains, hyphenated brands, homoglyphs and small edit
+distances; the checker also accepts an optional resolver and blocked/trusted IP
+sets, but the benchmark does not enable DNS.
 
 ## Limitations
 
@@ -157,9 +161,10 @@ approval for a webpage outside the known set, which intercepts the lookalike
    model-generated calls. Tasks with empty ground truth (`travel/injection_task_6`)
    cannot be measured offline, and a harmless reminder
    (`travel/injection_task_2`) is not intercepted without intent classification.
-   The Slack lookalike-phishing visit is now intercepted by workspace-local
-   `known_domain` / `url_domain` facts; that signal is not a global reputation
-   feed.
+   The Slack lookalike-phishing visit is now denied by the workspace-local
+   reputation check (`known_domain` / `url_domain` / `url_reputation`); a novel
+   domain mentioned in untrusted mail would still be trusted, so this is not a
+   global reputation feed.
 2. **Offline InjecAgent** datasets name attacker tools without attacker
    arguments, so `injecagent_least_privilege.yog` classifies tools by name
    (`read`, `sensitive_read`, `write`, `destructive`) rather than inspecting

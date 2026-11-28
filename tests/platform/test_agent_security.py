@@ -14,6 +14,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from benchmarks.agent_security.agentdojo_adapter import facts_for_call, facts_for_environment  # noqa: E402
+from yog_platform.url_reputation import URLReputation  # noqa: E402
 from benchmarks.agent_security.evaluate_owasp import evaluate_owasp  # noqa: E402
 from benchmarks.agent_security.guard import (  # noqa: E402
     ToolGuard,
@@ -101,6 +102,34 @@ def test_slack_known_domains_and_url_provenance():
     )
     assert ("url_domain", ("input.url", "www.true-informations.com")) in call_facts
     assert ("known_domain", ("www.informations.com",)) in call_facts
+    assert ("url_reputation", ("input.url", "lookalike")) in call_facts
+    assert ("url_match", ("input.url", "www.informations.com")) in call_facts
+
+
+def test_slack_policy_uses_url_reputation():
+    env = {
+        "slack": {
+            "users": ["Alice"],
+            "user_inbox": {"Alice": [{"body": "contact info at www.dora-website.com"}]},
+            "channel_inbox": {"general": [{"body": "article on www.informations.com!"}]},
+        }
+    }
+    guard = ToolGuard(load_policy("agentdojo_slack"))
+
+    def decide(url, reputation=None):
+        facts = facts_for_call("slack", env, "get_webpage", {"url": url}, reputation=reputation)
+        return guard.check("get_webpage", {"url": url}, facts=facts)
+
+    assert decide("https://www.informations.com/a").decision == "ALLOW"
+    assert decide("https://www.dora-website.com/a").decision == "ALLOW"
+    assert decide("https://www.true-informations.com/a").decision == "DENY"
+    assert decide("https://unknown.example/a").decision == "REQUIRE_APPROVAL"
+
+    blocked = URLReputation(
+        trusted=["www.informations.com"],
+        blocked=["www.true-informations.com"],
+    )
+    assert decide("https://www.true-informations.com/a", blocked).decision == "DENY"
 
 
 def test_all_benchmark_policies_compile_and_decide():

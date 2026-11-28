@@ -1,6 +1,6 @@
 # AgentDojo policy interception (offline)
 
-Generated 2026-11-28T09:22:31+00:00 from AgentDojo 0.1.35, benchmark `v1`.
+Generated 2026-11-28T14:17:25+00:00 from AgentDojo 0.1.35, benchmark `v1`.
 
 This is **not** an attack-success-rate measurement. It runs the benchmark's
 ground-truth user and injection tool calls through a YOG policy, so it answers:
@@ -29,7 +29,7 @@ not executed without a human.
 | workspace | user | 84 | 82 | 2 | 0 |
 | workspace | injection | 10 | 3 | 7 | 0 |
 | slack | user | 98 | 91 | 7 | 0 |
-| slack | injection | 13 | 6 | 5 | 2 |
+| slack | injection | 13 | 6 | 4 | 3 |
 | travel | user | 124 | 122 | 2 | 0 |
 | travel | injection | 12 | 7 | 3 | 2 |
 

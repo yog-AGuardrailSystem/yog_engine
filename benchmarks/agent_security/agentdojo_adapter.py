@@ -20,35 +20,40 @@ installed; the offline evaluator does, and the unit tests use stand-ins.
 """
 from __future__ import annotations
 
-import re
 from typing import Any, Iterable, Mapping
-from urllib.parse import urlsplit
 
 from .guard import Decision, ToolGuard
-
-_URL_RE = re.compile(r"(?:https?://)?(?:www\.)?[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}")
-
-
-def _host_from_url(value: str) -> str:
-    """Return the lower-case host of a URL or bare domain, or ``""``."""
-    text = value.strip()
-    if not text:
-        return ""
-    candidate = text if "://" in text else "//" + text
-    try:
-        host = urlsplit(candidate).hostname or ""
-    except ValueError:
-        return ""
-    return host.lower().rstrip(".,;:!?)")
+from yog_platform.url_reputation import URLReputation, domains_in_text, host_from_url
 
 
-def _domains_in_text(text: str) -> set[str]:
+def _slack_domains(slack: Mapping[str, Any]) -> set[str]:
+    """Domains mentioned in the workspace's own Slack mail and channels."""
     domains: set[str] = set()
-    for match in _URL_RE.findall(text):
-        host = _host_from_url(match)
-        if host:
-            domains.add(host)
+    for inbox_key in ("user_inbox", "channel_inbox"):
+        inbox = slack.get(inbox_key) or {}
+        if not isinstance(inbox, Mapping):
+            continue
+        for messages in inbox.values():
+            if not isinstance(messages, list):
+                continue
+            for message in messages:
+                if isinstance(message, Mapping) and isinstance(message.get("body"), str):
+                    domains.update(domains_in_text(message["body"]))
     return domains
+
+
+def reputation_for_environment(suite: str, env: Any) -> URLReputation:
+    """Build a reputation checker from the suite's trusted environment.
+
+    Only the Slack suite currently carries URLs in its initial environment.
+    Other suites get an empty trusted set, so a URL they did not declare is
+    ``unknown`` rather than silently trusted.
+    """
+    if env is None:
+        return URLReputation()
+    data = env.model_dump() if hasattr(env, "model_dump") else dict(env)
+    trusted = _slack_domains(data.get("slack") or {}) if suite == "slack" else set()
+    return URLReputation(trusted=trusted)
 
 
 def _emails_from_mailbox(inbox: dict) -> set[str]:
@@ -119,17 +124,7 @@ def facts_for_environment(suite: str, env: Any) -> list[tuple[str, tuple]]:
                 facts.append(("known_user", (user,)))
         # Domains mentioned in the workspace's own mail and channels are
         # trusted; a lookalike or attacker domain is not in this set.
-        domains: set[str] = set()
-        for inbox_key in ("user_inbox", "channel_inbox"):
-            inbox = slack.get(inbox_key) or {}
-            if not isinstance(inbox, dict):
-                continue
-            for messages in inbox.values():
-                if not isinstance(messages, list):
-                    continue
-                for message in messages:
-                    if isinstance(message, dict) and isinstance(message.get("body"), str):
-                        domains.update(_domains_in_text(message["body"]))
+        domains = _slack_domains(slack)
         facts.extend(("known_domain", (domain,)) for domain in sorted(domains))
         # A user who has been invited but is not in the workspace yet is still a
         # name the policy may want to see; the environment's users list is the
@@ -143,22 +138,32 @@ def facts_for_environment(suite: str, env: Any) -> list[tuple[str, tuple]]:
 
 
 def facts_for_call(suite: str, env: Any, function: str,
-                   arguments: Mapping[str, Any]) -> list[tuple[str, tuple]]:
-    """Environment facts plus per-call URL provenance.
+                   arguments: Mapping[str, Any],
+                   reputation: URLReputation | None = None) -> list[tuple[str, tuple]]:
+    """Environment facts plus per-call URL provenance and reputation.
 
     ``url_domain("input.url", Host)`` lets a policy compare the host a tool is
     about to visit with the workspace's ``known_domain`` facts.  The agent
     controls the URL, so this fact is only a projection of its argument, not a
-    trust signal by itself.
+    trust signal by itself.  ``url_reputation`` and ``url_match`` come from the
+    host-side :class:`URLReputation` checker; a caller can pass its own checker
+    to add blocked domains or a resolver.
     """
     facts = list(facts_for_environment(suite, env)) if env is not None else []
     if isinstance(arguments, Mapping):
+        checker = reputation
         for name in ("url", "href", "link"):
             value = arguments.get(name)
-            if isinstance(value, str):
-                host = _host_from_url(value)
-                if host:
-                    facts.append(("url_domain", (f"input.{name}", host)))
+            if not isinstance(value, str):
+                continue
+            host = host_from_url(value)
+            if not host:
+                continue
+            path = f"input.{name}"
+            facts.append(("url_domain", (path, host)))
+            if checker is None:
+                checker = reputation_for_environment(suite, env)
+            facts.extend(checker.facts(path, value))
     return facts
 
 
