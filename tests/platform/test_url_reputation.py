@@ -9,6 +9,8 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from yog_platform.url_reputation import (  # noqa: E402
+    FeedError,
+    ReputationFeed,
     URLReputation,
     domains_in_text,
     host_from_url,
@@ -119,6 +121,45 @@ def test_resolver_failure_is_unresolved():
     verdict = URLReputation(resolver=resolver).classify("example.org")
     assert verdict.status == "unresolved"
     assert "OSError" in verdict.reason
+
+
+def test_feed_ip_trust_requires_authentication_and_normalizes():
+    payload = {
+        "version": 1,
+        "source": "test-feed",
+        "expires_at": "2999-01-01T00:00:00Z",
+        "trusted_ips": ["2001:db8::1", "2001:db8::2"],
+        "blocked_ips": ["2001:db8::2"],
+    }
+
+    def resolver(host):
+        return {
+            "good.test": ["2001:0db8:0:0:0:0:0:1"],
+            "both.test": ["2001:db8::2"],
+        }[host]
+
+    unauthenticated = URLReputation(
+        feed=ReputationFeed.from_dict(payload),
+        resolver=resolver,
+    )
+    assert unauthenticated.classify("good.test").status == "unknown"
+    assert unauthenticated.classify("both.test").status == "blocked"
+
+    authenticated = URLReputation(
+        feed=ReputationFeed.from_dict(payload, authenticated=True),
+        resolver=resolver,
+    )
+    assert authenticated.classify("good.test").status == "trusted"
+    assert authenticated.classify("both.test").status == "blocked"
+
+
+def test_invalid_ip_inputs_fail_closed():
+    import pytest
+
+    with pytest.raises(FeedError):
+        URLReputation(trusted_ips=["not-an-ip"])
+    verdict = URLReputation(resolver=lambda host: ["not-an-ip"]).classify("example.org")
+    assert verdict.status == "unresolved"
 
 
 def test_facts_shape():

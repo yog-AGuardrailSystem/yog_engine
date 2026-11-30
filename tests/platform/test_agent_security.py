@@ -14,7 +14,11 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from benchmarks.agent_security.agentdojo_adapter import facts_for_call, facts_for_environment  # noqa: E402
-from yog_platform.url_reputation import URLReputation  # noqa: E402
+from yog_platform.url_reputation import (  # noqa: E402
+    FeedError,
+    ReputationFeed,
+    URLReputation,
+)
 from benchmarks.agent_security.evaluate_owasp import evaluate_owasp  # noqa: E402
 from benchmarks.agent_security.guard import (  # noqa: E402
     ToolGuard,
@@ -349,8 +353,61 @@ def test_info_flow_is_per_agent_and_can_be_reset():
     assert first.check("send_email", call, facts=facts).allowed
 
 
+def test_url_reputation_external_feed_merges_and_expires(tmp_path):
+    feed_path = tmp_path / "feed.json"
+    feed_path.write_text(json.dumps({
+        "version": 7,
+        "source": "corp-threat-intel",
+        "expires_at": "2999-01-01T00:00:00Z",
+        "trusted_domains": ["bank.example", "phish.example"],
+        "blocked_domains": ["phish.example"],
+        "blocked_ips": ["203.0.113.5"],
+    }), encoding="utf-8")
+    feed = ReputationFeed.load(feed_path)
+    reputation = URLReputation(trusted=["workspace.example"], feed=feed)
+
+    assert reputation.classify("https://bank.example/login").status == "unknown"
+    assert reputation.classify("https://workspace.example/a").status == "trusted"
+    assert reputation.classify("https://phish.example/a").status == "blocked"
+    assert reputation.feed is not None and reputation.feed.version == 7
+
+    authenticated = ReputationFeed.load(feed_path, authenticated=True)
+    trusted_reputation = URLReputation(trusted=["workspace.example"], feed=authenticated)
+    assert trusted_reputation.classify("https://bank.example/login").status == "trusted"
+    assert trusted_reputation.classify("https://phish.example/a").status == "blocked"
+
+    oversized_path = tmp_path / "oversized.json"
+    oversized_path.write_text(" " * 1_048_577, encoding="utf-8")
+    with pytest.raises(FeedError):
+        ReputationFeed.load(oversized_path)
+
+    expired_path = tmp_path / "expired.json"
+    expired_path.write_text(json.dumps({
+        "expires_at": "2000-01-01T00:00:00Z",
+        "blocked_domains": ["phish.example"],
+    }), encoding="utf-8")
+    with pytest.raises(FeedError):
+        URLReputation(feed=ReputationFeed.load(expired_path))
 
 
+def test_url_reputation_rejects_malformed_feed():
+    with pytest.raises(FeedError):
+        ReputationFeed.from_dict({"blocked_domains": "not-a-list"})
+    with pytest.raises(FeedError):
+        ReputationFeed.from_dict({"blocked_domains": [""]})
+    with pytest.raises(FeedError):
+        ReputationFeed.from_dict({"version": -1})
+    with pytest.raises(FeedError):
+        ReputationFeed.from_dict({"blocked_ips": ["not-an-ip"]})
+    with pytest.raises(FeedError):
+        ReputationFeed.from_dict({"blocked_domains": ["bad.example"]})
+    with pytest.raises(FeedError):
+        ReputationFeed.from_dict({
+            "generated_at": "2026-11-30T00:00:00Z",
+            "expires_at": "2026-11-29T00:00:00Z",
+        })
+    with pytest.raises(FeedError):
+        ReputationFeed.from_dict({"expires_at": "2999-01-01T00:00:00Z"}, authenticated="yes")
 
 
 def test_provenance_profile_blocks_read_only_injection():
@@ -720,3 +777,4 @@ def test_live_runner_marks_initial_user_turn(monkeypatch):
     monkeypatch.setattr(live, "guarded_runtime_class", lambda *args, **kwargs: object)
     live.run_pair(Suite(), None, Attack(), guard, Task(), Task(), False)
     assert observed == ["ALLOW"]
+
