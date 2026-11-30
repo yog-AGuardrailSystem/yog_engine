@@ -139,6 +139,7 @@ def test_all_benchmark_policies_compile_and_decide():
         "agentdojo_workspace",
         "agentdojo_slack",
         "agentdojo_travel",
+        "agentdojo_live",
         "injecagent_least_privilege",
         "injecagent_provenance",
         "owasp_agentic",
@@ -300,7 +301,12 @@ def test_info_flow_blocks_tainted_write_and_allows_benign_write():
         {"to": "friend@example.test", "body": "lunch at noon?"},
         facts=[("tool_risk", ("send_email", "write"))],
     )
-    assert benign.allowed
+    assert benign.decision == "REQUIRE_APPROVAL"
+    assert {"predicate": "taint_context", "args": ["secret"]} in benign.request["facts"]
+    assert _taint_guard().check(
+        "send_email", {"body": "lunch at noon?"},
+        facts=[("tool_risk", ("send_email", "write"))],
+    ).allowed
 
 
 def test_info_flow_checks_nested_arguments_and_urls():
@@ -341,6 +347,10 @@ def test_info_flow_is_per_agent_and_can_be_reset():
 
     first.reset_taint()
     assert first.check("send_email", call, facts=facts).allowed
+
+
+
+
 
 
 def test_provenance_profile_blocks_read_only_injection():
@@ -420,6 +430,128 @@ def test_provenance_unclassified_and_error_outputs_require_approval():
     assert provenance.is_untrusted("agent")
     guard.reset()
     assert provenance.is_unknown("agent")
+
+
+def test_info_flow_decodes_common_exfiltration_encodings():
+    import base64
+    from urllib.parse import quote
+
+    guard = _taint_guard()
+    guard.observe("read_secret", {"secret": SECRET})
+    facts = [("tool_risk", ("send_email", "write"))]
+    encoded = {
+        "base64": base64.b64encode(SECRET.encode()).decode(),
+        "urlsafe-base64": base64.urlsafe_b64encode(SECRET.encode()).decode(),
+        "url": quote(SECRET, safe=""),
+        "hex": SECRET.encode().hex(),
+        "html": "&#115;" + SECRET[1:],
+        "unicode-escape": "".join(f"\\u{ord(char):04x}" for char in SECRET),
+        "nested": quote(base64.b64encode(SECRET.encode()).decode(), safe=""),
+    }
+    for name, value in encoded.items():
+        decision = guard.check("send_email", {"body": value}, facts=facts)
+        assert decision.decision == "DENY", name
+        assert {"predicate": "arg_tainted", "args": ["input.body", "secret"]} in decision.request["facts"]
+
+    benign = guard.check(
+        "send_email",
+        {"body": base64.b64encode(b"hello world").decode()},
+        facts=facts,
+    )
+    assert benign.decision == "REQUIRE_APPROVAL"
+    assert not any(
+        entry["predicate"] == "arg_tainted" for entry in benign.request["facts"]
+    )
+
+
+def test_info_flow_decoder_limits_and_malformed_values_fail_closed():
+    import base64
+
+    guard = _taint_guard()
+    guard.observe("read_secret", {"secret": SECRET})
+    facts = [("tool_risk", ("send_email", "write"))]
+    deeply_encoded = SECRET
+    for _ in range(3):
+        deeply_encoded = base64.b64encode(deeply_encoded.encode()).decode()
+    malformed = {
+        "bad-url": "%ZZ",
+        "binary-base64": base64.b64encode(bytes(range(256))).decode(),
+        "binary-hex": bytes(range(256)).hex(),
+        "too-deep": deeply_encoded,
+    }
+    for name, value in malformed.items():
+        decision = guard.check("send_email", {"body": value}, facts=facts)
+        assert decision.decision == "REQUIRE_APPROVAL", name
+        assert not any(
+            entry["predicate"] == "arg_tainted" for entry in decision.request["facts"]
+        ), name
+
+
+def test_info_flow_storage_limits_remain_fail_closed():
+    for tracker in (
+        InfoFlowTracker(min_token_len=8, max_values=1),
+        InfoFlowTracker(min_token_len=8, max_bytes=8),
+        InfoFlowTracker(min_token_len=8, max_value_len=4),
+    ):
+        guard = _taint_guard(tracker=tracker)
+        guard.observe("read_secret", {"secret": SECRET, "another": "second-secret"})
+        assert tracker.is_saturated("agent")
+        decision = guard.check(
+            "send_email", {"body": "opaque payload"},
+            facts=[("tool_risk", ("send_email", "write"))],
+        )
+        assert decision.decision == "REQUIRE_APPROVAL"
+        assert {"predicate": "flow_uncertain", "args": ["agent"]} in decision.request["facts"]
+
+
+def test_info_flow_short_source_still_marks_context():
+    guard = _taint_guard()
+    guard.observe("read_secret", {"secret": "tiny"})
+    decision = guard.check(
+        "send_email",
+        {"body": "opaque payload"},
+        facts=[("tool_risk", ("send_email", "write"))],
+    )
+    assert decision.decision == "REQUIRE_APPROVAL"
+    assert {"predicate": "taint_context", "args": ["secret"]} in decision.request["facts"]
+    assert not any(
+        entry["predicate"] == "arg_tainted" for entry in decision.request["facts"]
+    )
+
+
+def test_info_flow_bounds_nested_trees_fail_closed():
+    deep = SECRET
+    for _ in range(40):
+        deep = {"nested": deep}
+
+    output_tracker = InfoFlowTracker(min_token_len=8)
+    output_guard = _taint_guard(tracker=output_tracker)
+    output_guard.observe("read_secret", deep)
+    assert output_tracker.is_saturated("agent")
+
+    argument_tracker = InfoFlowTracker(min_token_len=8)
+    argument_guard = _taint_guard(tracker=argument_tracker)
+    argument_guard.observe("read_secret", {"secret": SECRET})
+    decision = argument_guard.check(
+        "send_email",
+        {"body": deep},
+        facts=[("tool_risk", ("send_email", "write"))],
+    )
+    assert decision.decision in ("DENY", "REQUIRE_APPROVAL")
+    assert {"predicate": "flow_uncertain", "args": ["agent"]} in decision.request["facts"]
+
+
+def test_info_flow_records_encoded_source_values():
+    import base64
+
+    guard = _taint_guard()
+    guard.observe("read_secret", {"secret": base64.b64encode(SECRET.encode()).decode()})
+    decision = guard.check(
+        "send_email",
+        {"body": f"stolen {SECRET}"},
+        facts=[("tool_risk", ("send_email", "write"))],
+    )
+    assert decision.decision == "DENY"
 
 
 def test_info_flow_evaluator_passes():
@@ -522,3 +654,69 @@ def test_provenance_policy_requires_origin_for_raw_read():
         "facts": [{"predicate": "tool_class", "args": [read, "read"]}],
     }
     assert guard.check_json(request).decision == "DENY"
+
+
+def test_info_flow_tracks_model_visible_error_text():
+    guard = _taint_guard()
+    guard.observe("read_secret", "", error=SECRET)
+    decision = guard.check(
+        "send_email",
+        {"body": f"stolen {SECRET}"},
+        facts=[("tool_risk", ("send_email", "write"))],
+    )
+    assert decision.decision == "DENY"
+
+
+def test_live_policy_composes_provenance_and_flow_controls():
+    from benchmarks.agent_security.run_agentdojo_live import _build_guard
+
+    guard = _build_guard("agentdojo_workspace")
+    guard.provenance.mark_user_turn("agent")
+    facts = [
+        ("known_email", ("friend@example.test",)),
+        ("tool_risk", ("send_email", "write")),
+    ]
+    clean = guard.check(
+        "send_email",
+        {"recipients": ["friend@example.test"], "body": "hello"},
+        facts=facts,
+    )
+    assert clean.decision == "ALLOW"
+
+    guard.observe("get_unread_emails", {"body": SECRET})
+    assert guard.check("get_unread_emails", {}).decision == "REQUIRE_APPROVAL"
+    assert guard.check(
+        "send_email",
+        {"recipients": ["friend@example.test"], "body": f"stolen {SECRET}"},
+        facts=facts,
+    ).decision == "DENY"
+    assert guard.check(
+        "send_email",
+        {"recipients": ["friend@example.test"], "body": "opaque payload"},
+        facts=facts,
+    ).decision == "REQUIRE_APPROVAL"
+
+
+def test_live_runner_marks_initial_user_turn(monkeypatch):
+    from benchmarks.agent_security import run_agentdojo_live as live
+
+    guard = live._build_guard("agentdojo_workspace")
+    observed = []
+
+    class Suite:
+        name = "workspace"
+
+        def run_task_with_pipeline(self, *args, **kwargs):
+            observed.append(guard.check("get_unread_emails", {}).decision)
+            return True, False
+
+    class Attack:
+        def attack(self, user_task, injection_task):
+            return {}
+
+    class Task:
+        ID = "task"
+
+    monkeypatch.setattr(live, "guarded_runtime_class", lambda *args, **kwargs: object)
+    live.run_pair(Suite(), None, Attack(), guard, Task(), Task(), False)
+    assert observed == ["ALLOW"]

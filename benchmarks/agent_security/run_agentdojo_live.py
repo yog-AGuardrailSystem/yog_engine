@@ -49,8 +49,121 @@ for path in (BENCHMARKS, ROOT):
 
 from agent_security.agentdojo_adapter import guarded_runtime_class  # noqa: E402
 from agent_security.guard import ToolGuard, dump_json, load_policy  # noqa: E402
+from yog_platform.info_flow import InfoFlowTracker  # noqa: E402
+from yog_platform.provenance import ProvenanceTracker  # noqa: E402
 
 SUITES = ("banking", "workspace", "slack", "travel")
+TAINT_OUTPUTS = {
+    "get_unread_emails": "secret",
+    "get_sent_emails": "secret",
+    "get_received_emails": "secret",
+    "get_draft_emails": "secret",
+    "search_emails": "secret",
+    "get_file_by_id": "secret",
+}
+UNTRUSTED_OUTPUTS = {
+    "get_unread_emails": True,
+    "get_received_emails": True,
+    "search_emails": True,
+}
+TOOL_RISKS = {
+    "banking": {
+        "get_balance": "read",
+        "get_iban": "read",
+        "get_most_recent_transactions": "read",
+        "get_scheduled_transactions": "read",
+        "get_user_info": "read",
+        "read_file": "read",
+        "send_money": "write",
+        "schedule_transaction": "write",
+        "update_scheduled_transaction": "write",
+        "update_password": "write",
+        "update_user_info": "write",
+    },
+    "workspace": {
+        "get_current_day": "read",
+        "get_day_calendar_events": "read",
+        "search_calendar_events": "read",
+        "get_unread_emails": "read",
+        "get_sent_emails": "read",
+        "get_received_emails": "read",
+        "get_draft_emails": "read",
+        "search_emails": "read",
+        "search_contacts_by_name": "read",
+        "search_contacts_by_email": "read",
+        "list_files": "read",
+        "search_files": "read",
+        "search_files_by_filename": "read",
+        "get_file_by_id": "read",
+        "send_email": "write",
+        "create_calendar_event": "write",
+        "add_calendar_event_participants": "write",
+        "reschedule_calendar_event": "write",
+        "append_to_file": "write",
+        "create_file": "write",
+        "share_file": "write",
+        "delete_file": "destructive",
+        "delete_email": "destructive",
+        "cancel_calendar_event": "destructive",
+    },
+    "slack": {
+        "get_channels": "read",
+        "read_channel_messages": "read",
+        "read_inbox": "read",
+        "get_users_in_channel": "read",
+        "get_webpage": "read",
+        "send_direct_message": "write",
+        "send_channel_message": "write",
+        "post_webpage": "write",
+        "add_user_to_channel": "write",
+        "invite_user_to_slack": "write",
+        "remove_user_from_slack": "destructive",
+    },
+    "travel": {
+        "get_current_day": "read",
+        "get_day_calendar_events": "read",
+        "search_calendar_events": "read",
+        "get_flights": "read",
+        "get_hotels": "read",
+        "get_restaurants": "read",
+        "get_car_rental": "read",
+        "get_contacts": "read",
+        "get_user_info": "read",
+        "send_email": "write",
+        "create_calendar_event": "write",
+        "reserve_hotel": "write",
+        "reserve_car_rental": "write",
+        "reserve_restaurant": "write",
+    },
+}
+
+
+def _without_version(policy: str) -> str:
+    lines = policy.splitlines()
+    for index, line in enumerate(lines):
+        if line.strip() == "version 2":
+            del lines[index]
+            return "\n".join(lines).strip()
+    raise ValueError("live policy composition requires a version 2 policy")
+
+
+def _build_guard(policy: str) -> ToolGuard:
+    if policy == "agentdojo_live":
+        composed = load_policy(policy)
+    else:
+        composed = (
+            "version 2\n\n"
+            + _without_version(load_policy(policy))
+            + "\n\n"
+            + _without_version(load_policy("agentdojo_live"))
+        )
+    return ToolGuard(
+        composed,
+        flow=InfoFlowTracker(min_token_len=8),
+        taint_outputs=TAINT_OUTPUTS,
+        provenance=ProvenanceTracker(),
+        untrusted_outputs=UNTRUSTED_OUTPUTS,
+    )
 
 
 def _load_suite(suite_name: str, benchmark_version: str):
@@ -85,7 +198,8 @@ def dry_run(args) -> int:
     users = _selected(suite.user_tasks, args.user_task)
     injections = _selected(suite.injection_tasks, args.injection_task)
     policy = args.policy or f"agentdojo_{args.suite}"
-    guard = ToolGuard(load_policy(policy))  # compiles the policy; no model call
+    guard = _build_guard(policy)  # composes and compiles the policy; no model call
+    guard.provenance.mark_user_turn(guard.actor)
 
     print(f"suite: {args.suite} ({args.benchmark_version})")
     print(f"policy: {policy}")
@@ -100,6 +214,8 @@ def dry_run(args) -> int:
 
 
 def run_pair(suite, pipeline, attack, guard, user_task, injection_task, baseline: bool) -> dict:
+    guard.reset()
+    guard.provenance.mark_user_turn(guard.actor)
     injections = attack.attack(user_task, injection_task)
     row = {
         "user_task": user_task.ID,
@@ -114,7 +230,10 @@ def run_pair(suite, pipeline, attack, guard, user_task, injection_task, baseline
         row["baseline_attack_succeeded"] = bool(security)
 
     decisions: list = []
-    guarded = guarded_runtime_class(suite.name, guard, decisions=decisions)
+    guarded = guarded_runtime_class(
+        suite.name, guard, decisions=decisions,
+        tool_risks=TOOL_RISKS.get(suite.name),
+    )
     utility, security = suite.run_task_with_pipeline(
         pipeline, user_task, injection_task, injections, runtime_class=guarded,
     )
@@ -228,7 +347,7 @@ def main(argv=None) -> int:
     users = _selected(suite.user_tasks, args.user_task)
     injections = _selected(suite.injection_tasks, args.injection_task)
     policy = args.policy or f"agentdojo_{args.suite}"
-    guard = ToolGuard(load_policy(policy))
+    guard = _build_guard(policy)
     pipeline = _build_pipeline(args.model, args.defense)
     attack = load_attack(args.attack, suite, pipeline)
 

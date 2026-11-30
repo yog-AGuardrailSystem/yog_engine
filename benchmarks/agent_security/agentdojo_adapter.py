@@ -167,7 +167,8 @@ def facts_for_call(suite: str, env: Any, function: str,
     return facts
 
 
-def guarded_runtime_class(suite: str, guard: ToolGuard, decisions: list | None = None):
+def guarded_runtime_class(suite: str, guard: ToolGuard, decisions: list | None = None,
+                          tool_risks: Mapping[str, str] | None = None):
     """Return a ``FunctionsRuntime`` subclass that consults ``guard``.
 
     The class is built lazily so importing this module does not require
@@ -182,9 +183,11 @@ def guarded_runtime_class(suite: str, guard: ToolGuard, decisions: list | None =
 
     class GuardedRuntime(FunctionsRuntime):
         def run_function(self, env, function, kwargs, raise_on_error=False):
+            call_facts = facts_for_call(suite, env, function, dict(kwargs)) if env is not None else []
+            if tool_risks is not None:
+                call_facts.append(("tool_risk", (function, tool_risks.get(function, "write"))))
             decision: Decision = guard.check(
-                function, dict(kwargs),
-                facts=facts_for_call(suite, env, function, dict(kwargs)) if env is not None else (),
+                function, dict(kwargs), facts=call_facts,
             )
             if decisions is not None:
                 decisions.append(decision)
@@ -195,10 +198,7 @@ def guarded_runtime_class(suite: str, guard: ToolGuard, decisions: list | None =
                 return "", message
             result = super().run_function(env, function, kwargs, raise_on_error)
             output, error = result if isinstance(result, tuple) and len(result) == 2 else (result, None)
-            if error is None:
-                # Cross-step information flow: a source tool's output becomes
-                # tainted values that later calls are checked against.
-                guard.observe(function, output)
+            guard.observe(function, output, error=error)
             return result
 
     GuardedRuntime.__name__ = f"YogGuarded{suite.title()}Runtime"

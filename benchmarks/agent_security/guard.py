@@ -150,6 +150,9 @@ class ToolGuard:
             if entry["predicate"] == "arg_tainted" and len(entry["args"]) == 2
         }
         facts.extend(("taint", [label]) for label in sorted(labels))
+        facts.extend(("taint_context", [label]) for label in sorted(self.flow.labels(self.actor)))
+        if self.flow.is_saturated(self.actor):
+            facts.append(("flow_uncertain", [self.actor]))
         return facts
 
     def check(self, tool: str, arguments: Optional[Mapping[str, Any]] = None,
