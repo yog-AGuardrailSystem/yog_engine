@@ -256,16 +256,16 @@ Harness: `benchmarks/stress_bench.py`, adapter:
 
 - **OpenFGA translation equivalence:** 900 requests checked across
   small/medium/large `common` corpora, **0 mismatches** against the pure-Python
-  Zanzibar tuple evaluator.
-- **Concurrent throughput** (`ReferencePDP`): ~19k-21k ops/s from 1 to 8
-  threads, 0 errors.
-- **Memory ceiling:** 2,000 facts, peak traced Python heap **2,792.8 KiB**,
-  decision `ALLOW`, `yogc validate` passed.
+  Zanzibar tuple evaluator on both Windows and Linux.
+- **Concurrent throughput** (`ReferencePDP`): ~19k-21k ops/s on Windows and
+  ~40.7k-44.7k ops/s on Linux from 1 to 8 threads, 0 errors.
+- **Memory ceiling:** 2,000 facts, peak traced Python heap **2,792.8 KiB** on
+  Windows and **2,850.4 KiB** on Linux, decision `ALLOW`, `yogc validate` passed.
 
 **Gap:** equivalence was checked against the local tuple-graph evaluator, not a
 live OpenFGA server. `OpenFGAHttpClient` exists for a live comparison but no
-server was available. The Linux `bench.yml` numbers are produced by CI and are
-not committed from this machine.
+server was available. Linux evidence produced by `bench.yml` is committed under
+`benchmarks/results/linux/`.
 
 ## 7. What is committed vs. what remains
 
@@ -284,7 +284,7 @@ Implemented and tested on this branch:
 - Platform-level temporal/history facts and a bounded cross-step information-flow
   benchmark with reversible decoding and approval-gated opaque egress.
 - OpenFGA translation adapter plus equivalence, concurrency and memory
-  benchmarks.
+  benchmarks, with Windows and Linux evidence under `benchmarks/results/`.
 - Developer tooling from the same branch: REPL, LSP server and VS Code syntax
   extension.
 
@@ -295,7 +295,6 @@ Not done, and not claimed:
 - VM-level taint propagation; the host projects the facts today, and the
   benchmark now exercises that path.
 - Live OpenFGA server comparison.
-- Committed Linux benchmark numbers (requires a CI run).
 - Authenticated live URL threat-intelligence provider integration. Feed ingestion
   exists, but unsigned feeds cannot grant trust and no provider is claimed.
 - General DLP for encryption, compression or paraphrasing. The policy conservatively

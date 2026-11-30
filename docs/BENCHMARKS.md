@@ -332,11 +332,26 @@ Observations, not claims:
 - compile time grows superlinearly;
 - process startup dominates end-to-end deployment.
 
+## 8.1 Linux CI replication
+
+The `bench.yml` run for commit `091f73c` produced the committed artifacts in
+[`benchmarks/results/linux/`](../benchmarks/results/linux/). The same-runtime
+headlines hold on Linux: YOG-Python remains faster than Casbin, YOG-Rust remains
+faster than Cedar on warm decisions, and YOG-Go remains faster than OPA on warm
+decisions. Large-policy load costs remain a measured loss against OPA's
+prepared-query path.
+
+The Linux stress run checked 900 OpenFGA translation cases with 0 mismatches,
+measured 40.7k-44.7k `ReferencePDP` decisions/s across 1-8 threads with 0 errors,
+and peaked at 2,850.4 KiB traced Python heap for the 2,000-fact policy. These are
+host-specific measurements, not a general performance claim.
+
 ## 9. Threats to validity
 
-- Single Windows 11 desktop; pinned to one CPU, but background load is not
-  controlled. No Linux distribution is installed on the authoring machine, so
-  the Linux data point must come from `bench.yml` and is not yet reported.
+- Measurements cover one Windows 11 desktop and one Linux GitHub-hosted runner.
+  CPU pinning controls affinity, not background load. The Linux artifacts are
+  committed under `benchmarks/results/linux/` and are not substituted for the
+  Windows results.
 - The Go pairing is asymmetric: only YOG crosses an FFI boundary.
 - Casbin covers a subset of the corpus; its `full` mismatches are the measured
   gap, not a defect.
@@ -369,13 +384,14 @@ Not supported:
 - that YOG is faster than Cedar in general — on large deny/join workloads Cedar
   is much faster;
 - that YOG's compile time is competitive with OPA's prepared query — it is not;
-- that these results generalize beyond Windows, this CPU and this corpus;
+- that these results generalize beyond the measured Windows and Linux hosts,
+  this CPU family and this corpus;
 - that YOG is safer or more expressive than any competitor.
 
 ## 11. Next experiments
 
-1. Repeat on Linux CI with the same pinned versions (blocking for platform
-   generality).
+1. Repeat the committed Linux CI measurement on additional hardware and kernel
+   configurations; the first Linux data point is complete.
 2. Index predicates by name and first argument; re-measure default deny and
    joins, which are the measured losses against Cedar.
 3. Reduce symbol-table and cycle-detection cost in the compiler; re-measure the
