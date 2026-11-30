@@ -6,6 +6,7 @@ import argparse
 import datetime as _dt
 import json
 import os
+import platform
 import statistics
 import subprocess
 import sys
@@ -105,7 +106,7 @@ def run_concurrent_throughput(thread_counts=(1, 2, 4, 8), calls_per_thread=500) 
     return rows
 
 
-def run_memory_ceiling_test() -> dict:
+def run_memory_ceiling_test(yogc: Path | None = None) -> dict:
     """Measure peak Python heap under large fact tables and verify yogc fail-closed limits."""
     facts = "\n".join(f'fact member("u{i}", "t{i % 50}")' for i in range(2000))
     policy = (
@@ -120,7 +121,8 @@ def run_memory_ceiling_test() -> dict:
     current, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
-    yogc = ROOT / "yog" / "build" / ("yogc.exe" if os.name == "nt" else "yogc")
+    if yogc is None:
+        yogc = ROOT / "yog" / "build" / ("yogc.exe" if os.name == "nt" else "yogc")
     yogc_ok = None
     if yogc.exists():
         with tempfile.NamedTemporaryFile("w", suffix=".yog", delete=False, encoding="utf-8") as tf:
@@ -142,23 +144,38 @@ def run_memory_ceiling_test() -> dict:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--yogc", type=Path, help="path to the yogc executable to validate")
+    parser.add_argument("--output-prefix", default="stress", help="result filename prefix")
+    args = parser.parse_args()
+
     openfga = run_openfga_equivalence()
     concurrent = run_concurrent_throughput()
-    memory = run_memory_ceiling_test()
+    memory = run_memory_ceiling_test(args.yogc)
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False
+    ).stdout.strip()
 
     report = {
         "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+        "git_commit": commit or None,
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "machine": platform.machine(),
         "openfga_equivalence": openfga,
         "concurrent_throughput": concurrent,
         "memory_ceiling": memory,
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "stress.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    json_path = RESULTS / f"{args.output_prefix}.json"
+    md_path = RESULTS / f"{args.output_prefix}.md"
+    json_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
     lines = [
         "# OpenFGA Equivalence & Stress Benchmarks",
         "",
         f"Generated {report['generated_at']}.",
+        f"Platform: `{report['platform']}`; Python `{report['python']}`; commit `{report['git_commit']}`.",
         "",
         "## OpenFGA (`common` corpus, local tuple-graph evaluator)",
         "",
@@ -192,9 +209,9 @@ def main() -> int:
         f"- `yogc validate` passed: `{memory['yogc_validated']}`",
         "",
     ]
-    (RESULTS / "stress.md").write_text("\n".join(lines), encoding="utf-8")
+    md_path.write_text("\n".join(lines), encoding="utf-8")
     print(f"OpenFGA: {openfga['total_checked']} checked, {openfga['total_mismatches']} mismatches")
-    print(f"wrote {RESULTS / 'stress.json'} and {RESULTS / 'stress.md'}")
+    print(f"wrote {json_path} and {md_path}")
     return 0 if openfga["total_mismatches"] == 0 else 1
 
 

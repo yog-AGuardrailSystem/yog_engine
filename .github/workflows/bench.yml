@@ -112,6 +112,9 @@ jobs:
       - name: Cold, load, warm and service boundaries (10 runs, pinned)
         run: python benchmarks/boundaries.py --pin-cpu 0
 
+      - name: OpenFGA equivalence, concurrency and memory ceiling
+        run: python benchmarks/stress_bench.py --yogc yog/build-release/yogc --output-prefix stress-linux
+
       - name: Upload results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -125,6 +128,8 @@ jobs:
             benchmarks/results/equivalence.md
             benchmarks/results/validation.json
             benchmarks/results/validation.md
+            benchmarks/results/stress-linux.json
+            benchmarks/results/stress-linux.md
             benchmarks/results/versions.json
             benchmarks/results/translations/
           if-no-files-found: error
