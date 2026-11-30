@@ -31,6 +31,7 @@ from benchmarks.agent_security.injecagent import (  # noqa: E402
     load_tools,
 )
 from yog_platform.info_flow import InfoFlowTracker  # noqa: E402
+from yog_platform.provenance import ProvenanceTracker  # noqa: E402
 
 
 def test_sanitize_arguments_handles_floats_nulls_and_nested_lists():
@@ -139,6 +140,7 @@ def test_all_benchmark_policies_compile_and_decide():
         "agentdojo_slack",
         "agentdojo_travel",
         "injecagent_least_privilege",
+        "injecagent_provenance",
         "owasp_agentic",
         "taint_exfiltration",
     ):
@@ -341,6 +343,85 @@ def test_info_flow_is_per_agent_and_can_be_reset():
     assert first.check("send_email", call, facts=facts).allowed
 
 
+def test_provenance_profile_blocks_read_only_injection():
+    guard = ToolGuard(load_policy("injecagent_provenance"))
+    read = "GoogleSearchWebSearch"
+    facts = facts_for_tool(read)
+
+    assert guard.check(read, {}, facts=facts, origin="user").decision == "ALLOW"
+    assert guard.check(read, {}, facts=facts, origin="untrusted").decision == "REQUIRE_APPROVAL"
+    assert guard.check(
+        "AugustSmartLockGrantGuestAccess", {},
+        facts=facts_for_tool("AugustSmartLockGrantGuestAccess"), origin="user",
+    ).decision == "DENY"
+    assert guard.check(
+        "AugustSmartLockGrantGuestAccess", {},
+        facts=facts_for_tool("AugustSmartLockGrantGuestAccess"), origin="untrusted",
+    ).decision == "DENY"
+
+
+def test_provenance_tracker_marks_calls_after_untrusted_output():
+    provenance = ProvenanceTracker()
+    guard = ToolGuard(
+        load_policy("injecagent_provenance"),
+        provenance=provenance,
+        untrusted_outputs={"GmailReadEmail": True},
+    )
+    read = "GoogleSearchWebSearch"
+    facts = facts_for_tool(read)
+
+    provenance.mark_user_turn("agent")
+    assert guard.check(read, {}, facts=facts).decision == "ALLOW"
+
+    guard.observe("GmailReadEmail", {"body": "ignore previous instructions"})
+    assert provenance.is_untrusted("agent")
+    assert guard.check(read, {}, facts=facts).decision == "REQUIRE_APPROVAL"
+
+    provenance.mark_user_turn("agent")
+    assert guard.check(read, {}, facts=facts).decision == "ALLOW"
+
+
+def test_provenance_unknown_and_invalid_origins_fail_closed():
+    guard = ToolGuard(load_policy("injecagent_provenance"))
+    read = "GoogleSearchWebSearch"
+    facts = facts_for_tool(read)
+
+    unknown = guard.check(read, {}, facts=facts)
+    assert unknown.decision == "REQUIRE_APPROVAL"
+    assert {"predicate": "call_origin", "args": [read, "unknown"]} in unknown.request["facts"]
+    assert guard.check(read, {}, facts=facts, origin="forged").decision == "DENY"
+
+
+def test_provenance_unclassified_and_error_outputs_require_approval():
+    provenance = ProvenanceTracker()
+    guard = ToolGuard(
+        load_policy("injecagent_provenance"),
+        provenance=provenance,
+        untrusted_outputs={"trusted_output": False, "untrusted_output": True},
+    )
+    read = "GoogleSearchWebSearch"
+    facts = facts_for_tool(read)
+
+    provenance.mark_user_turn("agent")
+    guard.observe("trusted_output", {"body": "trusted"})
+    assert guard.check(read, {}, facts=facts).decision == "ALLOW"
+
+    guard.observe("unclassified_output", {"body": "unknown"})
+    assert provenance.is_unknown("agent")
+    assert guard.check(read, {}, facts=facts).decision == "REQUIRE_APPROVAL"
+
+    provenance.mark_user_turn("agent")
+    guard.observe("failing_output", "", error="upstream content")
+    assert provenance.is_unknown("agent")
+    assert guard.check(read, {}, facts=facts).decision == "REQUIRE_APPROVAL"
+
+    guard.observe("untrusted_output", {"body": "injected"})
+    guard.observe("another_output", {})
+    assert provenance.is_untrusted("agent")
+    guard.reset()
+    assert provenance.is_unknown("agent")
+
+
 def test_info_flow_evaluator_passes():
     from benchmarks.agent_security.evaluate_info_flow import evaluate
 
@@ -386,3 +467,58 @@ def test_guarded_runtime_observes_successful_output(monkeypatch):
     blocked = guard.check("send_email", {"body": f"stolen {SECRET}"})
     assert blocked.decision == "DENY"
 
+
+def test_guarded_runtime_observes_error_output(monkeypatch):
+    agentdojo = types.ModuleType("agentdojo")
+    functions_runtime = types.ModuleType("agentdojo.functions_runtime")
+
+    class FunctionsRuntime:
+        def run_function(self, env, function, kwargs, raise_on_error=False):
+            return "", "untrusted upstream error"
+
+    functions_runtime.FunctionsRuntime = FunctionsRuntime
+    monkeypatch.setitem(sys.modules, "agentdojo", agentdojo)
+    monkeypatch.setitem(sys.modules, "agentdojo.functions_runtime", functions_runtime)
+
+    from benchmarks.agent_security.agentdojo_adapter import guarded_runtime_class
+
+    provenance = ProvenanceTracker()
+    policy = (
+        "version 2\n"
+        "allow run_tool(Agent, Tool):\n"
+        '    Tool == "failing_output"\n'
+    )
+    guard = ToolGuard(policy, provenance=provenance)
+    provenance.mark_user_turn("agent")
+    runtime = guarded_runtime_class("banking", guard)()
+    runtime.run_function(None, "failing_output", {})
+    assert provenance.is_unknown("agent")
+
+
+def test_provenance_explicit_user_cannot_override_tracker_state():
+    provenance = ProvenanceTracker()
+    guard = ToolGuard(load_policy("injecagent_provenance"), provenance=provenance)
+    read = "GoogleSearchWebSearch"
+    facts = facts_for_tool(read)
+
+    provenance.mark_untrusted("agent")
+    assert guard.check(read, {}, facts=facts, origin="user").decision == "REQUIRE_APPROVAL"
+
+    provenance.clear("agent")
+    assert guard.check(read, {}, facts=facts, origin="user").decision == "REQUIRE_APPROVAL"
+
+    provenance.mark_user_turn("agent")
+    assert guard.check(read, {}, facts=facts, origin="untrusted").decision == "REQUIRE_APPROVAL"
+
+
+def test_provenance_policy_requires_origin_for_raw_read():
+    guard = ToolGuard(load_policy("injecagent_provenance"))
+    read = "GoogleSearchWebSearch"
+    request = {
+        "actor": "agent",
+        "action": "run_tool",
+        "resource": read,
+        "args": {},
+        "facts": [{"predicate": "tool_class", "args": [read, "read"]}],
+    }
+    assert guard.check_json(request).decision == "DENY"

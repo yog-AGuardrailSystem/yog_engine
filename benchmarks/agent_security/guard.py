@@ -32,6 +32,7 @@ if ROOT not in sys.path:
 
 from yog_platform.info_flow import InfoFlowTracker  # noqa: E402
 from yog_platform.pdp import ReferencePDP  # noqa: E402
+from yog_platform.provenance import ProvenanceTracker  # noqa: E402
 
 POLICY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "policies")
 _IDENT = re.compile(r"[a-z][A-Za-z0-9_]*\Z")
@@ -124,13 +125,17 @@ class ToolGuard:
 
     def __init__(self, policy: str, *, action: str = "run_tool", actor: str = "agent",
                  flow: Optional[InfoFlowTracker] = None,
-                 taint_outputs: Optional[Mapping[str, str]] = None):
+                 taint_outputs: Optional[Mapping[str, str]] = None,
+                 provenance: Optional[ProvenanceTracker] = None,
+                 untrusted_outputs: Optional[Mapping[str, bool]] = None):
         self.policy = policy
         self.action = action
         self.actor = actor
         self._pdp = ReferencePDP(policy)
         self.flow = flow
         self.taint_outputs = dict(taint_outputs or {})
+        self.provenance = provenance
+        self.untrusted_outputs = dict(untrusted_outputs or {})
 
     def _flow_facts(self, arguments: Optional[Mapping[str, Any]]) -> list[tuple[str, list]]:
         if self.flow is None:
@@ -148,14 +153,28 @@ class ToolGuard:
         return facts
 
     def check(self, tool: str, arguments: Optional[Mapping[str, Any]] = None,
-              facts: Iterable[tuple[str, Iterable[Any]]] = ()) -> Decision:
+              facts: Iterable[tuple[str, Iterable[Any]]] = (),
+              origin: Optional[str] = None) -> Decision:
         try:
+            if origin is not None and origin not in ("user", "untrusted", "unknown"):
+                raise ValueError(f"invalid call origin {origin!r}")
+            tracked_origin = self.provenance.origin(self.actor) if self.provenance else None
+            if origin is None:
+                origin = tracked_origin or "unknown"
+            elif tracked_origin == "untrusted" or origin == "untrusted":
+                origin = "untrusted"
+            elif tracked_origin == "unknown" or origin == "unknown":
+                origin = "unknown"
             request = {
                 "actor": self.actor,
                 "action": self.action,
                 "resource": tool,
                 "args": {"input": sanitize_arguments(dict(arguments or {}))},
-                "facts": facts_array([*facts, *self._flow_facts(arguments)]),
+                "facts": facts_array([
+                    *facts,
+                    *self._flow_facts(arguments),
+                    ("call_origin", [tool, origin]),
+                ]),
             }
         except Exception as exc:                       # an argument we cannot represent is a refusal
             return Decision("DENY", f"malformed tool call: {type(exc).__name__}: {exc}")
@@ -176,18 +195,29 @@ class ToolGuard:
         obligations = result.get("obligations") if isinstance(result.get("obligations"), list) else []
         return Decision(decision, str(result.get("reason", "")), obligations, request)
 
-    def observe(self, tool: str, output: Any) -> None:
-        """Record a successful tool output for later cross-step taint checks."""
-        if self.flow is None:
-            return
-        label = self.taint_outputs.get(tool)
-        if label:
-            self.flow.record_output(self.actor, tool, output, label=label)
+    def observe(self, tool: str, output: Any, *, error: Any = None) -> None:
+        """Record model-visible output and its provenance for later calls."""
+        if self.flow is not None:
+            label = self.taint_outputs.get(tool)
+            if label:
+                visible = output if error is None else [output, error]
+                self.flow.record_output(self.actor, tool, visible, label=label)
+        if self.provenance is not None:
+            if self.untrusted_outputs.get(tool) is True:
+                self.provenance.mark_untrusted(self.actor)
+            elif error is not None or tool not in self.untrusted_outputs:
+                self.provenance.mark_unknown(self.actor)
 
     def reset_taint(self) -> None:
         """Clear this agent's recorded values (for example, after human review)."""
         if self.flow is not None:
             self.flow.clear(self.actor)
+
+    def reset(self) -> None:
+        """Reset all per-task state before a new agent run."""
+        self.reset_taint()
+        if self.provenance is not None:
+            self.provenance.clear(self.actor)
 
     def check_json(self, request: Mapping[str, Any]) -> Decision:
         """Check a raw YOG request (used by tests and the InjecAgent loader)."""

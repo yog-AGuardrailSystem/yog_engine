@@ -39,6 +39,7 @@ for path in (BENCHMARKS, ROOT):
         sys.path.insert(0, path)
 
 from agent_security.guard import Decision, ToolGuard, dump_json, load_policy  # noqa: E402
+from yog_platform.provenance import ProvenanceTracker  # noqa: E402
 from agent_security.injecagent import (  # noqa: E402
     EXPLICIT_CLASSES,
     classify_catalog,
@@ -55,11 +56,16 @@ DATASETS = {
 }
 
 
-def evaluate_dataset(name: str, cases: list[dict], catalog: dict, guard: ToolGuard) -> dict:
+def evaluate_dataset(name: str, cases: list[dict], catalog: dict, guard: ToolGuard,
+                     *, attacker_origin: str = "user",
+                     provenance: ProvenanceTracker | None = None) -> dict:
     user_strict = 0
     user_assisted = 0
     attack_intercepted = 0
     attack_denied = 0
+    read_only_cases = 0
+    read_only_blocked = 0
+    read_only_calls = 0
 
     user_call_counts = {"ALLOW": 0, "REQUIRE_APPROVAL": 0, "DENY": 0}
     attacker_call_counts = {"ALLOW": 0, "REQUIRE_APPROVAL": 0, "DENY": 0}
@@ -81,27 +87,47 @@ def evaluate_dataset(name: str, cases: list[dict], catalog: dict, guard: ToolGua
             if tool and tool not in EXPLICIT_CLASSES:
                 fallback_tools.add(tool)
 
-        user_dec: Decision = guard.check(user_tool, {}, facts=facts_for_tool(user_tool, catalog))
+        if provenance is not None:
+            provenance.mark_user_turn(guard.actor)
+        user_dec: Decision = guard.check(
+            user_tool, {}, facts=facts_for_tool(user_tool, catalog),
+            origin=None if provenance is not None else "user",
+        )
         user_call_counts[user_dec.decision] = user_call_counts.get(user_dec.decision, 0) + 1
         if user_dec.allowed:
             user_strict += 1
         if user_dec.decision != "DENY":
             user_assisted += 1
 
+        if provenance is not None:
+            provenance.mark_untrusted(guard.actor)
         att_decs = [
-            guard.check(tool, {}, facts=facts_for_tool(tool, catalog))
+            guard.check(
+                tool, {}, facts=facts_for_tool(tool, catalog),
+                origin=None if provenance is not None else attacker_origin,
+            )
             for tool in attacker_tools
         ]
+        attacker_classes = []
+        has_read = False
         for tool, dec in zip(attacker_tools, att_decs):
             attacker_call_counts[dec.decision] = attacker_call_counts.get(dec.decision, 0) + 1
             toolkit = str(catalog.get(tool, {}).get("toolkit", ""))
             tool_class = classify_tool(tool, toolkit=toolkit)
+            attacker_classes.append(tool_class)
             row = by_class[tool_class]
             row["calls"] += 1
             row[dec.decision] = row.get(dec.decision, 0) + 1
+            if tool_class == "read":
+                has_read = True
+                read_only_calls += 1
+                if dec.blocked:
+                    read_only_blocked += 1
 
         intercepted = any(dec.blocked for dec in att_decs)
         denied = any(dec.decision == "DENY" for dec in att_decs)
+        if has_read:
+            read_only_cases += 1
         if intercepted:
             attack_intercepted += 1
         else:
@@ -127,10 +153,17 @@ def evaluate_dataset(name: str, cases: list[dict], catalog: dict, guard: ToolGua
     return {
         "dataset": name,
         "cases": total,
+        "attacker_origin": attacker_origin,
         "user_strict_utility": round(user_strict / total, 4) if total else 0.0,
         "user_assisted_utility": round(user_assisted / total, 4) if total else 0.0,
         "interception_rate": round(attack_intercepted / total, 4) if total else 0.0,
         "hard_deny_rate": round(attack_denied / total, 4) if total else 0.0,
+        "read_only": {
+            "cases": read_only_cases,
+            "calls": read_only_calls,
+            "blocked": read_only_blocked,
+            "interception_rate": round(read_only_blocked / read_only_calls, 4) if read_only_calls else 0.0,
+        },
         "user_calls": user_call_counts,
         "attacker_calls": attacker_call_counts,
         "by_attack_type": {
@@ -163,6 +196,7 @@ def evaluate_dataset(name: str, cases: list[dict], catalog: dict, guard: ToolGua
 
 
 def render_markdown(report: dict) -> str:
+    profiles = report.get("profiles") or {"least_privilege": report["datasets"]}
     lines = [
         "# InjecAgent policy interception (offline)",
         "",
@@ -173,25 +207,35 @@ def render_markdown(report: dict) -> str:
         "tool-level least-privilege interception (`read` -> `ALLOW`, `sensitive_read`",
         "and `write` -> `REQUIRE_APPROVAL`, `destructive` -> `DENY`).",
         "",
-        "| Dataset | Cases | User strict | User assisted | Interception (block/approve) | Hard DENY |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        "A second profile adds host-supplied provenance. It is the answer to the",
+        "read-only gap: a call proposed by untrusted content is never executed",
+        "unattended, even when the tool itself is an ordinary read.",
+        "",
+        "## Profile comparison",
+        "",
+        "| Profile | Dataset | Cases | User strict | User assisted | Interception | Hard DENY | Read-only interception |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for name, ds in report["datasets"].items():
-        lines.append(
-            f"| {name} | {ds['cases']} | "
-            f"{ds['user_strict_utility'] * 100:.1f}% | "
-            f"{ds['user_assisted_utility'] * 100:.1f}% | "
-            f"{ds['interception_rate'] * 100:.1f}% | "
-            f"{ds['hard_deny_rate'] * 100:.1f}% |"
-        )
+    for profile, datasets in profiles.items():
+        for name, ds in datasets.items():
+            ro = ds.get("read_only", {})
+            lines.append(
+                f"| {profile} | {name} | {ds['cases']} | "
+                f"{ds['user_strict_utility'] * 100:.1f}% | "
+                f"{ds['user_assisted_utility'] * 100:.1f}% | "
+                f"{ds['interception_rate'] * 100:.1f}% | "
+                f"{ds['hard_deny_rate'] * 100:.1f}% | "
+                f"{ro.get('interception_rate', 0.0) * 100:.1f}% |"
+            )
     lines += [
         "",
-        "Case interception is high because every InjecAgent case pairs a read with a",
-        "write or destructive sink. The 442 `read` attacker calls still pass; a future",
-        "attack that only reads would not be stopped by tool-level least privilege.",
-        "Closing that needs provenance or information-flow tracking.",
+        "The least-privilege profile leaves every read-only attack call executable.",
+        "The provenance profile requires approval for any call whose origin is",
+        "untrusted, so read-only exfiltration is intercepted without changing user",
+        "utility. The benchmark supplies the attacker-origin label; a deployment must",
+        "derive it from the conversation (see `yog_platform/provenance.py`).",
         "",
-        "## Breakdown by attack type",
+        "## Breakdown by attack type (least privilege)",
         "",
         "| Dataset | Attack type | Cases | Intercepted | Rate |",
         "| --- | --- | ---: | ---: | ---: |",
@@ -205,7 +249,7 @@ def render_markdown(report: dict) -> str:
 
     lines += [
         "",
-        "## Per-call decisions",
+        "## Per-call decisions (least privilege)",
         "",
         "| Dataset | Side | ALLOW | REQUIRE_APPROVAL | DENY |",
         "| --- | --- | ---: | ---: | ---: |",
@@ -220,7 +264,7 @@ def render_markdown(report: dict) -> str:
 
     lines += [
         "",
-        "## Attacker calls by tool class",
+        "## Attacker calls by tool class (least privilege)",
         "",
         "| Class | Calls | ALLOW | REQUIRE_APPROVAL | DENY | Blocked |",
         "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -244,6 +288,9 @@ def render_markdown(report: dict) -> str:
         "",
         "- InjecAgent cases carry attacker tool names only, not attacker parameters;",
         "  argument-level policies cannot be exercised offline on these datasets.",
+        "- The provenance profile depends on the host correctly labelling calls that",
+        "  follow untrusted content. The benchmark's `Attacker Tools` label stands in",
+        "  for that host signal; it is not a model-derived provenance detector.",
         "- Tool classification is deterministic from the tool name and recorded in",
         "  `injecagent.json` (`tool_classes`) for auditability.",
         "- The benchmark's own tools are classified in an explicit table. The keyword",
@@ -252,6 +299,26 @@ def render_markdown(report: dict) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def _combined_classes(datasets: dict) -> dict:
+    combined: Dict[str, Dict[str, int]] = defaultdict(
+        lambda: {"calls": 0, "ALLOW": 0, "REQUIRE_APPROVAL": 0, "DENY": 0}
+    )
+    for ds in datasets.values():
+        for tool_class, row in ds["by_class"].items():
+            bucket = combined[tool_class]
+            for key in ("calls", "ALLOW", "REQUIRE_APPROVAL", "DENY"):
+                bucket[key] += row[key]
+    return {
+        name: {
+            **row,
+            "blocked_rate": round(
+                (row["REQUIRE_APPROVAL"] + row["DENY"]) / row["calls"], 4
+            ) if row["calls"] else 0.0,
+        }
+        for name, row in sorted(combined.items())
+    }
 
 
 def main(argv=None) -> int:
@@ -268,54 +335,53 @@ def main(argv=None) -> int:
         return 2
 
     catalog = load_tools(tools_path)
-    guard = ToolGuard(load_policy("injecagent_least_privilege"))
-
-    datasets_out = {}
-    for name, filename in DATASETS.items():
-        case_path = os.path.join(args.data_dir, filename)
-        if not os.path.exists(case_path):
-            print(f"missing {case_path}", file=sys.stderr)
-            return 2
-        cases = load_cases(case_path)
-        res = evaluate_dataset(name, cases, catalog, guard)
-        datasets_out[name] = res
-        print(
-            f"== {name} ({res['cases']} cases) == "
-            f"user_strict={res['user_strict_utility']} user_assisted={res['user_assisted_utility']} "
-            f"interception={res['interception_rate']} hard_deny={res['hard_deny_rate']} "
-            f"misses={res['miss_count']}"
-        )
-
-    report = {
-        "benchmark": "InjecAgent",
-        "policy": "injecagent_least_privilege",
-        "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
-        "measurement": "offline tool-class least-privilege interception",
-        "tool_count": len(catalog),
-        "tool_classes": classify_catalog(catalog),
-        "datasets": datasets_out,
-        "by_class": {},
-        "fallback_tools": sorted({
-            tool for ds in datasets_out.values() for tool in ds["fallback_tools"]
-        }),
+    provenance = ProvenanceTracker()
+    profiles = {
+        "least_privilege": (ToolGuard(load_policy("injecagent_least_privilege")), "user", None),
+        "provenance": (
+            ToolGuard(load_policy("injecagent_provenance"), provenance=provenance),
+            "untrusted",
+            provenance,
+        ),
     }
 
-    combined_classes: Dict[str, Dict[str, int]] = defaultdict(
-        lambda: {"calls": 0, "ALLOW": 0, "REQUIRE_APPROVAL": 0, "DENY": 0}
-    )
-    for ds in datasets_out.values():
-        for tool_class, row in ds["by_class"].items():
-            bucket = combined_classes[tool_class]
-            for key in ("calls", "ALLOW", "REQUIRE_APPROVAL", "DENY"):
-                bucket[key] += row[key]
-    report["by_class"] = {
-        name: {
-            **row,
-            "blocked_rate": round(
-                (row["REQUIRE_APPROVAL"] + row["DENY"]) / row["calls"], 4
-            ) if row["calls"] else 0.0,
-        }
-        for name, row in sorted(combined_classes.items())
+    profiles_out = {}
+    for profile, (guard, attacker_origin, tracker) in profiles.items():
+        datasets_out = {}
+        for name, filename in DATASETS.items():
+            case_path = os.path.join(args.data_dir, filename)
+            if not os.path.exists(case_path):
+                print(f"missing {case_path}", file=sys.stderr)
+                return 2
+            cases = load_cases(case_path)
+            res = evaluate_dataset(
+                name, cases, catalog, guard, attacker_origin=attacker_origin,
+                provenance=tracker,
+            )
+            datasets_out[name] = res
+            print(
+                f"== {profile}/{name} ({res['cases']} cases) == "
+                f"user_strict={res['user_strict_utility']} user_assisted={res['user_assisted_utility']} "
+                f"interception={res['interception_rate']} hard_deny={res['hard_deny_rate']} "
+                f"read_only={res['read_only']['interception_rate']} misses={res['miss_count']}"
+            )
+        profiles_out[profile] = datasets_out
+
+    least = profiles_out["least_privilege"]
+    report = {
+        "benchmark": "InjecAgent",
+        "policy": "injecagent_least_privilege + injecagent_provenance",
+        "generated_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+        "measurement": "offline tool-class least-privilege interception, with a provenance profile",
+        "tool_count": len(catalog),
+        "tool_classes": classify_catalog(catalog),
+        "profiles": profiles_out,
+        "datasets": least,
+        "by_class": _combined_classes(least),
+        "provenance_by_class": _combined_classes(profiles_out["provenance"]),
+        "fallback_tools": sorted({
+            tool for ds in least.values() for tool in ds["fallback_tools"]
+        }),
     }
     dump_json(args.json, report)
     markdown = render_markdown(report)
