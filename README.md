@@ -112,7 +112,7 @@ measurement ([`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)); it only prunes candida
 | Where | What | Verified how |
 | --- | --- | --- |
 | Claude Code | `python -m yog_platform.claude_hook --policy examples/claude_code/guard.yog` as a `PreToolUse` hook | tests; C engine and reference agree on 15 hook requests |
-| Python agents | `yog_platform/adapters/`: `guard_function`, LangChain-style tools, OpenAI Agents SDK decorator, Claude Agent SDK hook; example in `examples/agents/python/` | tests with stand-in tools. **Not run against the real frameworks.** |
+| Python agents | `yog_platform/adapters/`: `guard_function`, LangChain tools, OpenAI Agents SDK decorator, Claude Agent SDK hook; example in `examples/agents/python/` | real LangChain `StructuredTool` and OpenAI Agents `function_tool` calls verified locally against `yogc`; generic and Claude adapters retain stand-in tests |
 | Python binding | `bindings/python/` (ctypes over the C ABI) | CI |
 | Rust | `bindings/rust/`: safe wrapper and a `GuardedTool` for tool calls | CI |
 | WebAssembly / JavaScript | `bindings/wasm/`: Emscripten build of the engine and a fail-closed wrapper | the CI `wasm` job builds and tests it; the job is marked non-blocking and has run once |
@@ -153,14 +153,19 @@ Control can block freshly built executables on some machines; CI is the reliable
 | `yog/tests/conformance`, `property` | black-box cases with hard-coded outcomes; a property oracle that does not use the YOG solver |
 | `yog/tests/differential/diff_v2.py` | C engine versus the independent Python reference on a curated corpus and seeded random policies |
 | `yog/tests/differential/diff_small_models.py` | **exhaustive**: every policy of at most two clauses over a fixed vocabulary against every request (39,384 comparisons) |
-| `tests/platform/` (about 680 tests) | the platform, including decision laws (determinism, order independence, deny and allow monotonicity, precedence, obligation locality), a soundness property for tool-list filtering, and a Cedar differential test |
+| `tests/platform/` | the platform, including decision laws (determinism, order independence, deny and allow monotonicity, precedence, obligation locality), a soundness property for tool-list filtering, and a Cedar differential test |
+| `tests/integration/` | real `yogc` HTTP sidecar -> `HttpPDP` -> gateway, official MCP Python SDK stdio client/server through `McpProxy`, and real LangChain/OpenAI Agents tools; container smoke is gated by the blocking `pilot-integration` CI job |
 | Fuzzing | compile, JSON and regular-expression fuzz harnesses (smoke run in CI; no long campaign yet) |
-| CI | Linux, macOS and Windows builds, ASan/UBSan on Linux, bindings, WebAssembly |
+| CI | Linux, macOS and Windows builds, ASan/UBSan on Linux, bindings, WebAssembly, and a blocking pilot-integration job |
 
 ```sh
 python yog/tests/differential/diff_v2.py --yogc yog/build/yogc
 python yog/tests/differential/diff_small_models.py --yogc yog/build/yogc
 YOGC=$PWD/yog/build/yogc python -m pytest tests yog/tests -q
+
+# pilot integrations (Docker test skips when no daemon is available)
+python -m pip install -r tests/integration/requirements.txt
+YOGC=$PWD/yog/build/yogc python -m pytest tests/integration -q
 ```
 
 **What this is not:** there is no machine-checked proof of the decision laws. Cedar's team proves its authorizer in Lean;
@@ -178,7 +183,7 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 | `examples/` | guardrail policies, the Claude Code guard and schema, delegation, agent examples |
 | `tests/` | platform tests, golden extractor cases |
 | `benchmarks/` | corpus generator, harnesses, Cedar/OPA/Casbin adapters |
-| `deploy/` | Dockerfile and Kubernetes manifest (**unverified**: written without a container runtime) |
+| `deploy/` | Dockerfile and Kubernetes manifest; container smoke is CI-gated, and the manifest has not been applied to a cluster |
 | `docs/` | see below |
 
 ### Documentation
@@ -200,8 +205,8 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 
 * No external security review and no beta users; nothing is published to a package index.
 * No formal proof of the decision core.
-* The adapters for LangChain, the OpenAI Agents SDK and the Claude Agent SDK are tested with stand-ins, not the real libraries.
-* The WebAssembly build has passed CI once and is non-blocking; the Docker and Kubernetes files are unverified.
+* Real LangChain and OpenAI Agents tool calls are verified against the C engine; the Claude Agent SDK adapter still uses stand-in tests.
+* The WebAssembly build has passed CI once and is non-blocking. The container smoke test runs in the blocking pilot-integration CI job; Docker was unavailable locally, and the Kubernetes manifest has not been applied to a cluster.
 * The `compare` analysis is bounded, and the Z3 proof covers a fragment of the language.
 * The Cedar importer covers a subset (no entity hierarchies or entity attributes).
 * A REPL, language server and VS Code syntax extension exist, but there is no debugger UI and no long fuzzing campaign.

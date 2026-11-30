@@ -1,13 +1,27 @@
 # Operating YOG
 
-Status: written for the Python platform in `yog_platform/`. Container and Kubernetes files under `deploy/` are
-**unverified** (no container runtime was available when they were written).
+Status: written for the Python platform in `yog_platform/`. The real-engine HTTP, MCP SDK and framework
+integration tests pass locally. Docker is unavailable on that host, so the container smoke test is gated by the
+blocking `pilot-integration` CI job. The Kubernetes manifest parses as YAML but has not been applied to a cluster.
 
 ## Deployment shapes
 - **In-process** (`yog_platform.gateway`, `claude_hook`): simple, but agent code can bypass it.
 - **Sidecar** (`python -m yog_platform serve`): an HTTP PDP. Enforcement is real only if the agent has no
   credentials and no network path to the tools except through a gateway that calls the sidecar.
 - **Claude Code**: add `examples/claude_code/guard.yog` through a `PreToolUse` hook (see `yog_platform/claude_hook.py`).
+
+## Pilot integration checks
+
+`tests/integration/` uses the compiled C engine, ephemeral loopback ports and stdio only; it makes no model or
+external-service calls.
+
+- Verified locally: HTTP sidecar -> `HttpPDP` -> `Gateway` -> downstream for ALLOW, DENY, surfaced approval and a
+  stopped sidecar; official MCP Python SDK client/server through `McpProxy`, including output truncation and
+  approval metadata; real LangChain `StructuredTool` and OpenAI Agents `function_tool` invocation.
+- CI-gated: `deploy/Dockerfile` is built and run as UID 10001 with a read-only root filesystem and writable
+  `/tmp`. The smoke test checks health, policy info, all three decisions, metrics and the audit hash chain.
+- The Kubernetes manifest now mounts `/tmp` and sets CPU/memory requests and limits. It has not been deployed or
+  load-tested on a cluster.
 
 ## Keys and bundles
 1. `python -m yog_platform bundle keygen --out keys/ --key-id main` (keep the private key offline or in a secret store).
