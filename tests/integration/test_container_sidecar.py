@@ -162,7 +162,7 @@ def test_container_sidecar_smoke(tmp_path):
             "yog_requests_total 3",
             "yog_decisions_allow_total 1",
             "yog_decisions_deny_total 1",
-            "yog_decisions_approve_total 1",
+            "yog_decisions_require_approval_total 1",
             "yog_audit_records 3",
             "yog_policy_loaded 1",
         ):
