@@ -167,6 +167,13 @@ language equivalence. There is no external human reviewer; see
 Windows 11, MSVC Release, 10 runs × 500 calls, pinned to one CPU. Full intervals
 and p95/p99 are in `benchmarks/results/comparison.md` and `boundaries.md`.
 
+**Pre-index snapshot.** These cross-engine numbers were measured before the
+first-argument fact index described in section 12. The index changes the
+default-deny and join paths, which are exactly the rows where YOG lost to
+Cedar, so this section is a historical lower bound on current YOG performance,
+not a current comparison. Do not quote it as present-day YOG performance until
+the rerun tracked in section 11 is committed.
+
 ### 6.1 Python runtime (YOG-Python vs Casbin)
 
 | Corpus | Request | YOG-Python | Casbin |
@@ -392,17 +399,19 @@ Not supported:
 
 1. Repeat the committed Linux CI measurement on additional hardware and kernel
    configurations; the first Linux data point is complete.
-2. Index predicates by name and first argument; re-measure default deny and
-   joins, which are the measured losses against Cedar.
-3. Reduce symbol-table and cycle-detection cost in the compiler; re-measure the
+2. Re-run the full same-runtime comparison after the first-argument fact index.
+   The committed cross-engine tables in section 6 predate it; the rerun must
+   either replace them or be reported alongside them as the current result.
+3. Index rule and decision clauses, then re-measure the large-policy deny path.
+4. Reduce symbol-table and cycle-detection cost in the compiler; re-measure the
    large-corpus load loss against OPA.
-4. Vary clause order to quantify the cost of a deny/allow scan.
-5. Add concurrent-load throughput and peak RSS.
-6. Add an adversarial memory-ceiling experiment near the caps.
-7. Increase the request population for timing, not only for agreement.
+5. Vary clause order to quantify the cost of a deny/allow scan.
+6. Add concurrent-load throughput and peak RSS.
+7. Add an adversarial memory-ceiling experiment near the caps.
+8. Increase the request population for timing, not only for agreement.
 
 
-## First-argument fact index (2026-11-23)
+## 12. First-argument fact index (2026-11-23)
 
 A predicate with 16 or more facts now gets an index from the hash of each fact's first argument to the facts that may
 match, in source order (`ir_build.c`; used in `solve_atom`, `engine.c`). It only prunes candidates, so unification still

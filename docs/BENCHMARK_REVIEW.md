@@ -119,6 +119,10 @@ Checked against the results:
 - YOG is described as an experimental C-based engine, not production-ready.
 - The Go pairing is labelled asymmetric everywhere it appears.
 - The `common` corpus is used for timing; `full` only for the gap.
+- The cross-engine tables are labelled as a **pre-index snapshot**: they predate
+  the first-argument fact index, which changes the deny and join paths. They are
+  not presented as current YOG performance; a post-index rerun is tracked in
+  `BENCHMARKS.md` §11.
 
 ## 8. Reproducibility
 
