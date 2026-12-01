@@ -119,6 +119,15 @@ if(WIN32)
     ${CMAKE_BINARY_DIR})
 endif()
 
+# ---- install rules for language bindings ----
+# The shared library is installed into the package root so Python wheels and
+# other bindings can ship a self-contained libyog without a separate install step.
+install(TARGETS yog_shared
+  RUNTIME DESTINATION .
+  LIBRARY DESTINATION .
+  ARCHIVE DESTINATION .
+  OPTIONAL)
+
 
 # ---- tests ----
 enable_testing()

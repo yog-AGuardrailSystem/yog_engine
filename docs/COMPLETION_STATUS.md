@@ -1,6 +1,6 @@
 # Completion status and hand-off log
 
-Last updated: 2026-12-01 (task 3).
+Last updated: 2026-12-01 (task 4).
 
 This file is the durable hand-off for the "finish everything except native
 temporal/history, VM-level taint and the live external benchmarks" effort. Keep
@@ -31,7 +31,7 @@ remain documented as platform-level substitutes or offline-only evidence.
 | 1 | complete on branch | Linux artifacts under `benchmarks/results/linux/`; benchmark review and claims updated; pre-index caveat added | merge PR |
 | 2 | complete on branch | real HTTP/MCP/LangChain/OpenAI integrations, real Claude Agent SDK hook contract, container smoke in the blocking CI job, Kubernetes security-context test, `docs/PILOT_GATES.md` | merge PR; pilot sign-off still depends on the environment-specific cluster/load run and the independent review (G9/G14) |
 | 3 | complete on branch | libFuzzer targets `fuzz_compile`/`fuzz_builtin` with seeds, blocking `robustness` CI job, nightly `robustness.yml`, 95-test red-team suite, soak harness + pytest wrapper, `docs/ROBUSTNESS.md`; local evidence recorded | merge PR |
-| 4 | not started | policy-bundle signing, metrics/OTLP metrics, operator docs | package publishing, release signing, OTel traces, tutorial/cookbook/migration/API docs |
+| 4 | complete on branch | self-contained `yog-policy` wheel bundling `libyog`/`yog.dll`, CMake install rules, `.github/workflows/release.yml` (multi-OS builds, `SHA256SUMS.txt`, Cosign signing), OTLP/HTTP trace exporter (`/v1/traces`), `TUTORIAL.md`, `COOKBOOK.md`, `MIGRATION.md`, `API_REFERENCE.md`, `CHANGELOG.md` | merge PR; actual PyPI/crates.io/npm publish happens on tag after 1.0 freeze |
 | 5 | not started | - | external-review package, beta kit, SemVer/migration/deprecation policy, 1.0 freeze checklist |
 
 External-only blockers that cannot be completed from the repository:

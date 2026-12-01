@@ -25,7 +25,7 @@ from .audit import AuditLog
 from .cache import DecisionCache
 from .engine import EngineError
 from .policy import PolicyError, PolicyManager
-from .telemetry import Histogram
+from .telemetry import Histogram, make_span
 
 MAX_BODY = 1 << 20
 
@@ -60,9 +60,11 @@ class Metrics:
 
 class Sidecar:
     def __init__(self, manager: PolicyManager, *, audit: Optional[AuditLog] = None,
-                 cache: Optional[DecisionCache] = None, trusted_bundle_dir: Optional[str] = None, shadow: bool = False, decision_log=None):
+                 cache: Optional[DecisionCache] = None, trusted_bundle_dir: Optional[str] = None,
+                 shadow: bool = False, decision_log=None, trace_exporter=None):
         self.manager = manager
         self.decision_log = decision_log      # a yog_platform.decision_log.DecisionLog, optional
+        self.trace_exporter = trace_exporter  # a yog_platform.telemetry.OtlpTraceExporter, optional
         self.shadow = shadow          # decide and audit as usual, but answer ALLOW (see handle_check)
         self.audit = audit
         self.cache = cache
@@ -72,16 +74,35 @@ class Sidecar:
     # -- core ---------------------------------------------------------------
     def handle_check(self, body: bytes) -> tuple[int, dict]:
         self.metrics.inc("requests")
+        started_ns = time.time_ns()
         started = time.perf_counter()
         try:
             status, reply = self._check(body)
         except Exception as exc:                                  # never let a bug become an allow
             self.metrics.inc("internal_errors")
             status, reply = _deny(f"internal error: {type(exc).__name__}")
-        self.metrics.latency.observe(time.perf_counter() - started)
-        if self.shadow:
-            return self._as_shadow(status, reply)
-        return status, reply
+        elapsed_ns = int((time.perf_counter() - started) * 1e9)
+        self.metrics.latency.observe(elapsed_ns / 1e9)
+        final_status, final_reply = (self._as_shadow(status, reply) if self.shadow else (status, reply))
+        if self.trace_exporter is not None:
+            try:
+                err = final_reply.get("error", {}).get("message") if final_status >= 500 and isinstance(final_reply.get("error"), dict) else None
+                self.trace_exporter.record(make_span(
+                    "yog.check",
+                    start_ns=started_ns,
+                    end_ns=started_ns + max(elapsed_ns, 1),
+                    attributes={
+                        "yog.decision": final_reply.get("decision"),
+                        "yog.policy_hash": final_reply.get("policy_hash"),
+                        "yog.cached": final_reply.get("cached"),
+                        "yog.shadow": self.shadow,
+                        "http.status_code": final_status,
+                    },
+                    error_message=err,
+                ))
+            except Exception:
+                pass  # observability only
+        return final_status, final_reply
 
     def _as_shadow(self, status: int, reply: dict) -> tuple[int, dict]:
         """Shadow mode: report what the policy decided, but tell the caller to proceed.  The real answer stays in

@@ -227,9 +227,13 @@ def cmd_serve(args) -> int:
     sidecar = Sidecar(manager, audit=audit, cache=DecisionCache(ttl=args.cache_ttl) if args.cache_ttl > 0 else None,
                       trusted_bundle_dir=args.bundle_dir, shadow=args.shadow,
                       decision_log=_decision_log(args))
+    trace_exporter = None
     if args.otlp_endpoint:
-        from .telemetry import OtlpExporter
+        from .telemetry import OtlpExporter, OtlpTraceExporter
         OtlpExporter(args.otlp_endpoint, sidecar.metrics_snapshot, interval=args.otlp_interval).start()
+        trace_exporter = OtlpTraceExporter(args.otlp_endpoint, interval=args.otlp_interval)
+        trace_exporter.start()
+        sidecar.trace_exporter = trace_exporter
     if args.registry:
         syncer = Syncer(manager, args.registry, args.channel)
         stop = threading.Event()
