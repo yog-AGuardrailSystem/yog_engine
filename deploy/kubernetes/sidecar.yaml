@@ -8,12 +8,19 @@ spec:
   template:
     metadata: {labels: {app: yog-sidecar}}
     spec:
-      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
       containers:
         - name: yog
           image: yog-sidecar:latest
           ports: [{containerPort: 8787}]
-          securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
           resources:
             requests: {cpu: 50m, memory: 64Mi}
             limits: {cpu: 500m, memory: 256Mi}

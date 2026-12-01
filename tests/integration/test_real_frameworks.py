@@ -14,6 +14,7 @@ pytest.importorskip("agents")
 from agents import function_tool
 from agents.tool_context import ToolContext
 
+from yog_platform.adapters.claude_sdk import make_pre_tool_use_hook
 from yog_platform.adapters.langchain import guard_tool
 from yog_platform.adapters.openai_agents import guard
 from yog_platform.approvals import ApprovalManager
@@ -114,3 +115,52 @@ def test_real_openai_agents_function_tool_enforces_and_preserves_schema(gateway)
     approval = asyncio.run(invoke(deploy, {"target": "prod"}))
     assert approval.startswith("Approval required") and "approval id" in approval
     assert deployments == []
+
+
+def test_real_claude_agent_sdk_hook_shape_and_decisions(gateway):
+    """Exercise the adapter through the SDK's own HookMatcher/options types.
+
+    No model is started: the SDK's hook contract is the thing under test, and
+    the SDK validates that the callable and output shapes are the ones it will
+    invoke in a real session.
+    """
+    claude_agent_sdk = pytest.importorskip("claude_agent_sdk")
+    HookMatcher = claude_agent_sdk.HookMatcher
+    ClaudeAgentOptions = claude_agent_sdk.ClaudeAgentOptions
+
+    hook = make_pre_tool_use_hook(gateway)
+    options = ClaudeAgentOptions(
+        hooks={"PreToolUse": [HookMatcher(matcher=".*", hooks=[hook], timeout=5)]}
+    )
+    matcher = options.hooks["PreToolUse"][0]
+    assert matcher.matcher == ".*"
+    assert matcher.hooks == [hook]
+
+    event = {
+        "session_id": "pilot-session",
+        "transcript_path": "/tmp/transcript.jsonl",
+        "cwd": "/work",
+        "permission_mode": "default",
+        "agent_id": "agent",
+        "agent_type": "main",
+        "hook_event_name": "PreToolUse",
+        "tool_use_id": "tool-1",
+    }
+
+    allowed = asyncio.run(
+        hook({**event, "tool_name": "read_file", "tool_input": {"path": "/work/report.txt"}}, "tool-1", None)
+    )
+    assert allowed == {}                       # ALLOW leaves Claude Code's own permission flow alone
+
+    denied = asyncio.run(
+        hook({**event, "tool_name": "read_file", "tool_input": {"path": "/etc/passwd"}}, "tool-1", None)
+    )
+    assert denied["hookSpecificOutput"]["hookEventName"] == "PreToolUse"
+    assert denied["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "YOG policy" in denied["hookSpecificOutput"]["permissionDecisionReason"]
+
+    approval = asyncio.run(
+        hook({**event, "tool_name": "deploy", "tool_input": {"target": "prod"}}, "tool-1", None)
+    )
+    assert approval["hookSpecificOutput"]["permissionDecision"] == "ask"
+    assert "approval" in approval["hookSpecificOutput"]["permissionDecisionReason"]

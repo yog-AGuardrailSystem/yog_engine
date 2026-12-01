@@ -29,7 +29,7 @@ remain documented as platform-level substitutes or offline-only evidence.
 | Task | State | What is done | What is left |
 | --- | --- | --- | --- |
 | 1 | complete on branch | Linux artifacts under `benchmarks/results/linux/`; benchmark review and claims updated; pre-index caveat added | merge PR |
-| 2 | in progress | real HTTP/MCP/LangChain/OpenAI integrations and container smoke in the blocking CI job | real Claude Agent SDK test, Kubernetes validation, pilot gate checklist |
+| 2 | complete on branch | real HTTP/MCP/LangChain/OpenAI integrations, real Claude Agent SDK hook contract, container smoke in the blocking CI job, Kubernetes security-context test, `docs/PILOT_GATES.md` | merge PR; pilot sign-off still depends on task 3 red-team/soak and the environment-specific cluster/load run |
 | 3 | not started | deterministic fuzz smoke only | libFuzzer CI campaign, red-team suite, soak harness |
 | 4 | not started | policy-bundle signing, metrics/OTLP metrics, operator docs | package publishing, release signing, OTel traces, tutorial/cookbook/migration/API docs |
 | 5 | not started | - | external-review package, beta kit, SemVer/migration/deprecation policy, 1.0 freeze checklist |

@@ -154,7 +154,7 @@ Control can block freshly built executables on some machines; CI is the reliable
 | `yog/tests/differential/diff_v2.py` | C engine versus the independent Python reference on a curated corpus and seeded random policies |
 | `yog/tests/differential/diff_small_models.py` | **exhaustive**: every policy of at most two clauses over a fixed vocabulary against every request (39,384 comparisons) |
 | `tests/platform/` | the platform, including decision laws (determinism, order independence, deny and allow monotonicity, precedence, obligation locality), a soundness property for tool-list filtering, and a Cedar differential test |
-| `tests/integration/` | real `yogc` HTTP sidecar -> `HttpPDP` -> gateway, official MCP Python SDK stdio client/server through `McpProxy`, and real LangChain/OpenAI Agents tools; container smoke is gated by the blocking `pilot-integration` CI job |
+| `tests/integration/` | real `yogc` HTTP sidecar -> `HttpPDP` -> gateway, official MCP Python SDK stdio client/server through `McpProxy`, real LangChain/OpenAI Agents tools, the Claude Agent SDK hook contract, and Kubernetes manifest checks; container smoke is gated by the blocking `pilot-integration` CI job |
 | Fuzzing | compile, JSON and regular-expression fuzz harnesses (smoke run in CI; no long campaign yet) |
 | CI | Linux, macOS and Windows builds, ASan/UBSan on Linux, bindings, WebAssembly, and a blocking pilot-integration job |
 
@@ -194,6 +194,7 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 | [`INTERFACES.md`](docs/INTERFACES.md) | JSON request/result formats, C API, sidecar endpoints |
 | [`THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`SECURITY.md`](docs/SECURITY.md) | trust boundaries, threats and mitigations |
 | [`OPERATIONS.md`](docs/OPERATIONS.md) | deployment, keys and rotation, shadow-mode rollout, state contract, observability, failure behaviour |
+| [`PILOT_GATES.md`](docs/PILOT_GATES.md) | the pilot sign-off checklist, what CI proves and what only a deployment can prove |
 | [`COMPARISON.md`](docs/COMPARISON.md) | YOG against Cedar, OPA, OpenFGA and agent-guardrail products |
 | [`ROADMAP.md`](docs/ROADMAP.md) | every planned item with its real status |
 | [`COMPILER.md`](docs/COMPILER.md), [`ARCHITECTURE_CHEATSHEET.md`](docs/ARCHITECTURE_CHEATSHEET.md) | compiler internals and a plain-language tour |
@@ -205,7 +206,7 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 
 * No external security review and no beta users; nothing is published to a package index.
 * No formal proof of the decision core.
-* Real LangChain and OpenAI Agents tool calls are verified against the C engine; the Claude Agent SDK adapter still uses stand-in tests.
+* Real LangChain, OpenAI Agents and Claude Agent SDK hook integration is verified against the C engine. The Claude test exercises the SDK's own `HookMatcher`/options contract but does not start a model; a live-model scenario remains external work.
 * The WebAssembly build has passed CI once and is non-blocking. The container smoke test runs in the blocking pilot-integration CI job; Docker was unavailable locally, and the Kubernetes manifest has not been applied to a cluster.
 * The `compare` analysis is bounded, and the Z3 proof covers a fragment of the language.
 * The Cedar importer covers a subset (no entity hierarchies or entity attributes).

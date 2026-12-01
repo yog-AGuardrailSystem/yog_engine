@@ -2,7 +2,9 @@
 
 Status: written for the Python platform in `yog_platform/`. The real-engine HTTP, MCP SDK and framework
 integration tests pass locally. Docker is unavailable on that host, so the container smoke test is gated by the
-blocking `pilot-integration` CI job. The Kubernetes manifest parses as YAML but has not been applied to a cluster.
+blocking `pilot-integration` CI job. The Kubernetes manifest has a structural security-context test but has not been
+applied to a cluster. The sign-off checklist, including the red-team and soak prerequisites, is
+[`PILOT_GATES.md`](PILOT_GATES.md).
 
 ## Deployment shapes
 - **In-process** (`yog_platform.gateway`, `claude_hook`): simple, but agent code can bypass it.

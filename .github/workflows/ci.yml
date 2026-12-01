@@ -186,7 +186,12 @@ jobs:
         shell: bash
         run: |
           export YOGC="$PWD/yog/build-pilot/yogc"
-          python -m pytest tests/integration/test_real_http_gateway.py tests/integration/test_real_mcp.py tests/integration/test_real_frameworks.py -q
+          python -m pytest \
+            tests/integration/test_real_http_gateway.py \
+            tests/integration/test_real_mcp.py \
+            tests/integration/test_real_frameworks.py \
+            tests/integration/test_kubernetes_manifest.py \
+            -q
 
       - name: Build sidecar image
         run: docker build --file deploy/Dockerfile --tag yog-sidecar:pilot-integration .
