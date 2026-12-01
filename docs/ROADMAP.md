@@ -55,7 +55,7 @@ implementation plan; this table is the shared index.
 | P0-3 | `docs/THREAT_MODEL.md`: bypass, TOCTOU, forged input, poisoned output, exhaustion, tampering, replay, audit/trace secrets, state-writer and approver trust | - | yes |
 | P0-4 | Hygiene: Apache-2.0, single version + `yog_version()`, rename reference interpreter to `reference/yog_ref.py`, cleanup | - | no |
 | P0-5 | Resource guards: enforce `YOG_VM_MAX_SOLUTIONS`, wall-clock and memory limits | - | no |
-| P0-6 | CI: Windows + macOS runners, libFuzzer job (builds on open PR #20) | - | no |
+| P0-6 | CI: Windows + macOS runners, libFuzzer job (now the `robustness` job in `.github/workflows/ci.yml`) | - | no |
 | P0-7 | Throwaway MCP gateway prototype in `prototypes/` with `FINDINGS.md` | - | feeds P0-2 |
 | P0-9 | Keep this roadmap aligned with the implementation plan | - | no |
 | P0-10 | Repo triage: unmerged branches, open PRs, stale files, `CONTRIBUTING.md`, branch protection | - | no |
@@ -138,7 +138,7 @@ Gateway rule: bypass must be impossible. The agent holds no credentials and tool
    - Should have: bypass-proofing shown, fail-closed demo, policies for drop table, `rm -rf /`, prod deploy, and an injected "ignore previous rules" tool output.
    - Rehearse with a recorded fallback. Say "deterministic and fail-closed, hardening underway", never "production ready".
 2. **Pilot-ready** (single node, internal): sidecar, signing, audit log, resource limits, extractors for real tools, red-team pass, production gateway.
-3. **Production 1.0:** cross-OS CI, real libFuzzer campaign, external security review, packaging, migration guide, beta with real users, 1.0 spec freeze with SemVer.
+3. **Production 1.0:** cross-OS CI, bounded libFuzzer campaigns, external security review, packaging, migration guide, beta with real users, 1.0 spec freeze with SemVer.
 
 ## 5. Agents written in Python or Rust
 
@@ -205,6 +205,8 @@ parsed as YAML but has not been applied to a cluster.
 | P3-10 | done | Claude Code `PreToolUse` hook plus framework-independent, LangChain, OpenAI Agents SDK and Rust `GuardedTool` adapters. Real LangChain `StructuredTool`, OpenAI Agents `function_tool` and Claude Agent SDK `HookMatcher`/options contract pass against `yogc`; no live model is started |
 | P4-2 | partial (CI-gated) | `deploy/Dockerfile` and `deploy/kubernetes/sidecar.yaml`; the blocking `pilot-integration` job builds the image and runs the UID 10001/read-only-root container smoke. The manifest has a structural security-context test, but has not been applied to a cluster; see `docs/PILOT_GATES.md` |
 | P5-1 | partial | real-engine HTTP, official MCP SDK stdio, LangChain, OpenAI Agents and Claude Agent SDK contract tests run locally and in the blocking pilot CI job. No live model, external service or full agent scenario is claimed; see `docs/PILOT_GATES.md` G13 |
+| P5-2 | done (bounded campaigns) | libFuzzer targets `fuzz_compile` and `fuzz_builtin` build with Clang + ASan/UBSan; the blocking `robustness` CI job runs 30-60 s per target and `tests/security/red_team` (95 tests). Nightly `.github/workflows/robustness.yml` runs 600 s per target. No OSS-Fuzz, continuous corpus sharing or exhaustive proof; evidence and limits in `docs/ROBUSTNESS.md` |
+| P5-3 | done (bounded) | `tests/soak/soak.py` mixes allow/deny/approval through the real engine with extractors and obligations; checks decision stability, exact audit-chain record count and post-warm-up RSS growth. 2,000 decisions in CI, 20,000 nightly, 4-8 threads. Not a 24-hour or multi-node campaign |
 | P4-4/P4-5 | partial | state contract and failure behaviour documented in `docs/OPERATIONS.md`; metrics endpoint, decision log and OTLP/HTTP metrics exporter exist (F6); OpenTelemetry traces are not implemented |
 | P0-10 | partial | `CONTRIBUTING.md` added; no repo triage report |
 | F4 | done | delegation chains: gateway builds `acting_for`/`delegated`/`has_scope`/`chain_depth` facts from a trusted `Principal`; scopes only narrow (`yog_platform/delegation.py`, `examples/ai_guardrails/delegation.yog`) |

@@ -1,8 +1,10 @@
 # Pilot readiness gates
 
-Status: **integration gate complete; pilot sign-off blocked on the red-team
-pass.** This file is the checklist a pilot owner signs. It separates what the
-repository can prove from what only a deployment environment can prove.
+Status: **repository-side gates complete; pilot sign-off blocked on the
+environment-specific cluster/load run, the independent review and (for any
+live-model claim) a model run.** This file is the checklist a pilot owner signs.
+It separates what the repository can prove from what only a deployment
+environment can prove.
 
 The target is the roadmap's "pilot-ready (single node, internal)" level:
 
@@ -25,8 +27,8 @@ The target is the roadmap's "pilot-ready (single node, internal)" level:
 | G8 | The Kubernetes manifest is structurally safe (no host namespaces, no privileged container, resource bounds, probes) | `tests/integration/test_kubernetes_manifest.py` | **done** |
 | G9 | The manifest has been applied to a real cluster and load-tested | none | **open (environment-specific)** |
 | G10 | Observability: decision log, metrics and latency histogram | `docs/OPERATIONS.md`, `tests/platform/test_observability.py` | **done** |
-| G11 | Red-team suite: bypass, forged context, poisoned output, replay, tamper, obligation omission | `tests/security/red_team/` and the robustness CI job | **open (task 3)** |
-| G12 | Supervised soak test with memory and concurrency ceilings | `tests/soak/` and the robustness CI job | **open (task 3)** |
+| G11 | Red-team suite: bypass, forged context, poisoned output, replay, tamper, obligation omission | `tests/security/red_team/` (95 tests) and the blocking `robustness` CI job; see `docs/ROBUSTNESS.md` | **done** |
+| G12 | Supervised soak test with memory and concurrency ceilings | `tests/soak/` (2,000 decisions in CI; 20,000 nightly) and the blocking `robustness` CI job | **done (bounded)** |
 | G13 | A live model / full external agent scenario | none | **excluded from this effort (needs model budget)** |
 | G14 | Independent external security review | none | **external; see task 5 package** |
 
@@ -63,6 +65,7 @@ Record the results in the sign-off table below.
 | Security reviewer |  |  |  |
 | Pilot owner |  |  |  |
 
-Do not mark the pilot ready while G9, G11, G12 or G14 is open. G13 is not a
-pilot blocker when the pilot is an internal, scripted scenario; it is a blocker
-for any claim about live-model attack success.
+Do not mark the pilot ready while G9 or G14 is open. G13 is not a pilot blocker
+when the pilot is an internal, scripted scenario; it is a blocker for any claim
+about live-model attack success. G12 is bounded, not a 24-hour campaign; state
+the iterations and runtime in the sign-off.

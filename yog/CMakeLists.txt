@@ -157,6 +157,11 @@ if(YOG_FUZZ)
     target_link_libraries(fuzz_compile PRIVATE yog_api)
     target_compile_options(fuzz_compile PRIVATE -fsanitize=fuzzer)
     target_link_options(fuzz_compile PRIVATE -fsanitize=fuzzer)
+
+    add_executable(fuzz_builtin tests/fuzz/fuzz_builtin.c)
+    target_link_libraries(fuzz_builtin PRIVATE yog_builtin)
+    target_compile_options(fuzz_builtin PRIVATE -fsanitize=fuzzer)
+    target_link_options(fuzz_builtin PRIVATE -fsanitize=fuzzer)
   endif()
 endif()
 

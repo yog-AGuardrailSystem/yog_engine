@@ -1,6 +1,6 @@
 # Completion status and hand-off log
 
-Last updated: 2026-12-01 (task 1).
+Last updated: 2026-12-01 (task 3).
 
 This file is the durable hand-off for the "finish everything except native
 temporal/history, VM-level taint and the live external benchmarks" effort. Keep
@@ -16,7 +16,7 @@ reviewer sees one task at a time.
 | --- | --- | --- | --- |
 | 1 | Linux evidence and stale-doc reconciliation | `feat/linux-benchmark-evidence` | `main` |
 | 2 | Pilot readiness (frameworks, container, Kubernetes) | `feat/pilot-readiness-integrations` | task 1 branch |
-| 3 | Fuzzing, red-team and soak | `feat/robustness-campaigns` | task 2 branch |
+| 3 | Fuzzing, red-team and soak | `feat/fuzz-redteam-soak` | task 2 branch |
 | 4 | Packaging, signed releases, telemetry, user docs | `feat/release-packaging` | task 3 branch |
 | 5 | External-review package, beta programme and 1.0 freeze | `feat/one-zero-freeze` | task 4 branch |
 
@@ -29,8 +29,8 @@ remain documented as platform-level substitutes or offline-only evidence.
 | Task | State | What is done | What is left |
 | --- | --- | --- | --- |
 | 1 | complete on branch | Linux artifacts under `benchmarks/results/linux/`; benchmark review and claims updated; pre-index caveat added | merge PR |
-| 2 | complete on branch | real HTTP/MCP/LangChain/OpenAI integrations, real Claude Agent SDK hook contract, container smoke in the blocking CI job, Kubernetes security-context test, `docs/PILOT_GATES.md` | merge PR; pilot sign-off still depends on task 3 red-team/soak and the environment-specific cluster/load run |
-| 3 | not started | deterministic fuzz smoke only | libFuzzer CI campaign, red-team suite, soak harness |
+| 2 | complete on branch | real HTTP/MCP/LangChain/OpenAI integrations, real Claude Agent SDK hook contract, container smoke in the blocking CI job, Kubernetes security-context test, `docs/PILOT_GATES.md` | merge PR; pilot sign-off still depends on the environment-specific cluster/load run and the independent review (G9/G14) |
+| 3 | complete on branch | libFuzzer targets `fuzz_compile`/`fuzz_builtin` with seeds, blocking `robustness` CI job, nightly `robustness.yml`, 95-test red-team suite, soak harness + pytest wrapper, `docs/ROBUSTNESS.md`; local evidence recorded | merge PR |
 | 4 | not started | policy-bundle signing, metrics/OTLP metrics, operator docs | package publishing, release signing, OTel traces, tutorial/cookbook/migration/API docs |
 | 5 | not started | - | external-review package, beta kit, SemVer/migration/deprecation policy, 1.0 freeze checklist |
 
@@ -56,10 +56,19 @@ Get-ChildItem yog\build\Debug\test_*.exe | ForEach-Object { & $_.FullName }
 # Python platform tests against the real engine
 $env:YOGC = (Resolve-Path 'yog\build\Debug\yogc.exe').Path
 python -m pytest tests\platform -q
+
+# Robustness: red team, soak, and (Windows) a libFuzzer smoke run
+python -m pytest tests\security\red_team tests\soak -q
+python tests\soak\soak.py --iterations 2000 --threads 4
 ```
 
 Baseline on 2026-12-01: all C test executables pass; `tests/platform` =
-1,272 passed, 3 skipped.
+1,272 passed, 3 skipped; red team + soak = 98 passed (95 + 3). Local fuzz
+evidence and limits are in `docs/ROBUSTNESS.md` section 5.
+
+Branch note: `feat/robustness-campaigns` also exists in an older worktree at
+`1d573a2` and is stale. Task 3 uses `feat/fuzz-redteam-soak`; do not continue on
+the old branch.
 
 ## Resume instructions
 
