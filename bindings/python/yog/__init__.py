@@ -7,8 +7,9 @@ shared library the C tests use performs the parse, analysis and evaluation.
 The shared library is found in this order:
 
 1. the ``YOG_LIBRARY`` environment variable (absolute path);
-2. ``yog/build-release`` then ``yog/build`` inside a source checkout;
-3. the system loader's default search path.
+2. the shared library bundled alongside this package (wheel install);
+3. ``yog/build-release`` then ``yog/build`` inside a source checkout;
+4. the system loader's default search path.
 
 Example::
 
@@ -160,11 +161,20 @@ def _candidate_paths() -> list[Path]:
     if override:
         candidates.append(Path(override))
 
-    # bindings/python/yog/__init__.py -> repository root
-    root = Path(__file__).resolve().parents[3]
-    for build in ("build-release", "build", "build-asan"):
-        for name in names:
-            candidates.append(root / "yog" / build / name)
+    here = Path(__file__).resolve()
+    pkg_dir = here.parent
+    for name in names:
+        candidates.append(pkg_dir / name)
+
+    # bindings/python/yog/__init__.py -> repository root (only when in a checkout)
+    if len(here.parents) > 3:
+        root = here.parents[3]
+        for build in ("build-release", "build", "build-asan"):
+            for name in names:
+                candidates.append(root / "yog" / build / name)
+                if sys.platform == "win32":
+                    for cfg in ("Release", "Debug"):
+                        candidates.append(root / "yog" / build / cfg / name)
     return candidates
 
 

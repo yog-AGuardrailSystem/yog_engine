@@ -55,7 +55,7 @@ implementation plan; this table is the shared index.
 | P0-3 | `docs/THREAT_MODEL.md`: bypass, TOCTOU, forged input, poisoned output, exhaustion, tampering, replay, audit/trace secrets, state-writer and approver trust | - | yes |
 | P0-4 | Hygiene: Apache-2.0, single version + `yog_version()`, rename reference interpreter to `reference/yog_ref.py`, cleanup | - | no |
 | P0-5 | Resource guards: enforce `YOG_VM_MAX_SOLUTIONS`, wall-clock and memory limits | - | no |
-| P0-6 | CI: Windows + macOS runners, libFuzzer job (builds on open PR #20) | - | no |
+| P0-6 | CI: Windows + macOS runners, libFuzzer job (now the `robustness` job in `.github/workflows/ci.yml`) | - | no |
 | P0-7 | Throwaway MCP gateway prototype in `prototypes/` with `FINDINGS.md` | - | feeds P0-2 |
 | P0-9 | Keep this roadmap aligned with the implementation plan | - | no |
 | P0-10 | Repo triage: unmerged branches, open PRs, stale files, `CONTRIBUTING.md`, branch protection | - | no |
@@ -138,7 +138,7 @@ Gateway rule: bypass must be impossible. The agent holds no credentials and tool
    - Should have: bypass-proofing shown, fail-closed demo, policies for drop table, `rm -rf /`, prod deploy, and an injected "ignore previous rules" tool output.
    - Rehearse with a recorded fallback. Say "deterministic and fail-closed, hardening underway", never "production ready".
 2. **Pilot-ready** (single node, internal): sidecar, signing, audit log, resource limits, extractors for real tools, red-team pass, production gateway.
-3. **Production 1.0:** cross-OS CI, real libFuzzer campaign, external security review, packaging, migration guide, beta with real users, 1.0 spec freeze with SemVer.
+3. **Production 1.0:** cross-OS CI, bounded libFuzzer campaigns, external security review, packaging, migration guide, beta with real users, 1.0 spec freeze with SemVer.
 
 ## 5. Agents written in Python or Rust
 
@@ -161,15 +161,17 @@ Every feature merges with spec text, conformance cases, a reference-interpreter 
 - `pytest` (`yog/tests/engine`, `tests/`, `bindings/python/tests`); `cargo test` in `bindings/rust`
 - `benchmarks/run_benchmarks.py` and `benchmarks/compare.py`
 - Demo/pilot: scripted agent scenario and red-team suite in CI on Linux, Windows and macOS
+- Pilot integrations: `python -m pytest tests/integration -q` with `YOGC` set; the blocking `pilot-integration`
+  CI job runs the real HTTP/MCP/framework tests and the container smoke test on Ubuntu
 
 ## 8. Status (updated with each commit on the active feature branch)
 
 Legend: **done** = implemented, tested locally and in this branch; **partial** = some of the item is
 done (see note); **unverified** = written but not built or run on this machine; **todo** = not started.
 
-Local test environment: Windows laptop, MSVC `/W4 /WX`, Python 3.11. Application Control blocks some
-freshly built executables and `yog.dll`, so the Python/Rust binding tests, Rust, Go, WASM and container
-items can only be verified by CI or on another machine.
+Local test environment: Windows laptop, MSVC `/W4 /WX`, Python 3.14.7 for the pilot integration run. Docker is
+not installed locally, so the container smoke test is a blocking Ubuntu CI gate. The Kubernetes manifest was
+parsed as YAML but has not been applied to a cluster.
 
 | ID | Status | Note |
 |---|---|---|
@@ -189,7 +191,7 @@ items can only be verified by CI or on another machine.
 | P2-6 | done | decision cache (`yog_platform/cache.py`) |
 | P3-7 (core) | done | approval tokens bound to request hash, policy hash, expiry, single use |
 | P3-1/P3-2 (bindings) | partial | Python and Rust bindings and the Windows Go adapter updated to the new `YogResult` layout, `REQUIRE_APPROVAL`, obligations and `check_json`; a C test pins the struct layout. The Rust binding and its tests compile and pass on CI (first verified 2026-11-23); cargo is still not installed locally, and the Python binding tests run on CI only (Application Control blocks `yog.dll` here) |
-| P3-4 | done (Python) | sidecar in `yog_platform/sidecar.py` (the roadmap said Rust; Rust is not installed here); 65 platform tests |
+| P3-4 | done (Python) | sidecar in `yog_platform/sidecar.py` (the roadmap said Rust; Rust is not installed here); real-engine HTTP sidecar -> `HttpPDP` -> gateway integration passes locally |
 | P2-3 | partial | atomic policy swap in `PolicyManager` (stage, self-test, swap, close old); no C-level refcounted handle |
 | P4-1 | done | `Syncer` pulls signed bundles from a directory or HTTP registry; refuses downgrade, tampering and corrupt registries and keeps serving |
 | P4-3 | done | fail-closed on engine crash/hang/timeout, missing policy, unwritable audit log; tested with a scripted fake `yogc` |
@@ -200,8 +202,11 @@ items can only be verified by CI or on another machine.
 | P3-8 | partial | Python tooling (`python -m yog_platform`): formatter (idempotent, meaning-preserving), static analysis (A001-A013), `.yogtest` runner with clause coverage, policy diff, bundle keygen/build/verify, `serve`, interactive REPL (`repl.py`), LSP server (`lsp.py`) and a VS Code syntax extension (`.vscode/extensions/yog-syntax`). Not done: a C-level `yogc fmt/analyze` and a full debugger UI |
 | P2-1 | partial | structured trace converter (`yog_platform/trace.py`); the engine still emits text traces |
 
-| P3-10 | done (stand-ins) | Claude Code `PreToolUse` hook (`yog_platform/claude_hook.py`, `examples/claude_code/guard.yog`) plus framework-independent, LangChain-style, OpenAI Agents SDK and Rust `GuardedTool` adapters (F9c/F9d). Stand-in tests; real LangChain/OpenAI libraries are not verified locally |
-| P4-2 | unverified | `deploy/Dockerfile`, `deploy/kubernetes/sidecar.yaml` written without a container runtime |
+| P3-10 | done | Claude Code `PreToolUse` hook plus framework-independent, LangChain, OpenAI Agents SDK and Rust `GuardedTool` adapters. Real LangChain `StructuredTool`, OpenAI Agents `function_tool` and Claude Agent SDK `HookMatcher`/options contract pass against `yogc`; no live model is started |
+| P4-2 | partial (CI-gated) | `deploy/Dockerfile` and `deploy/kubernetes/sidecar.yaml`; the blocking `pilot-integration` job builds the image and runs the UID 10001/read-only-root container smoke. The manifest has a structural security-context test, but has not been applied to a cluster; see `docs/PILOT_GATES.md` |
+| P5-1 | partial | real-engine HTTP, official MCP SDK stdio, LangChain, OpenAI Agents and Claude Agent SDK contract tests run locally and in the blocking pilot CI job. No live model, external service or full agent scenario is claimed; see `docs/PILOT_GATES.md` G13 |
+| P5-2 | done (bounded campaigns) | libFuzzer targets `fuzz_compile` and `fuzz_builtin` build with Clang + ASan/UBSan; the blocking `robustness` CI job runs 30-60 s per target and `tests/security/red_team` (95 tests). Nightly `.github/workflows/robustness.yml` runs 600 s per target. No OSS-Fuzz, continuous corpus sharing or exhaustive proof; evidence and limits in `docs/ROBUSTNESS.md` |
+| P5-3 | done (bounded) | `tests/soak/soak.py` mixes allow/deny/approval through the real engine with extractors and obligations; checks decision stability, exact audit-chain record count and post-warm-up RSS growth. 2,000 decisions in CI, 20,000 nightly, 4-8 threads. Not a 24-hour or multi-node campaign |
 | P4-4/P4-5 | partial | state contract and failure behaviour documented in `docs/OPERATIONS.md`; metrics endpoint, decision log and OTLP/HTTP metrics exporter exist (F6); OpenTelemetry traces are not implemented |
 | P0-10 | partial | `CONTRIBUTING.md` added; no repo triage report |
 | F4 | done | delegation chains: gateway builds `acting_for`/`delegated`/`has_scope`/`chain_depth` facts from a trusted `Principal`; scopes only narrow (`yog_platform/delegation.py`, `examples/ai_guardrails/delegation.yog`) |
@@ -213,7 +218,7 @@ items can only be verified by CI or on another machine.
 | F7 | done | `import-cedar`: Cedar subset (permit/forbid, principal/action/resource scopes, when/unless over `context`, `has`, `like`, `contains`) to YOG v2, refusing everything else with a line number; Cedar short-circuit and missing-attribute semantics kept; 120-seed differential test against an independent evaluator. Not covered: entity hierarchies, entity attributes, type-error semantics |
 | F8 | done | decision laws as tests (`tests/platform/test_laws.py`, 540 generated cases), exhaustive C-vs-reference differential over every policy of at most two clauses (`diff_small_models.py`: 1,641 policies x 24 requests = 39,384 comparisons, run in CI), SPEC Appendix A. No Lean/Coq proof (stated in the appendix) |
 | F9a | done | IPv6 in `cidr` (RFC 4291 text, `::`, dotted tail, prefix up to 128, no zone ids, families never mix) in C and the reference; C unit tests, 18 networks x 40 addresses in the C-vs-reference differential, reference parser cross-checked against Python `ipaddress` on 20,000 random strings |
-| F9c | done | `yog_platform/adapters/`: `guard_function` / `guarded_call` (framework-independent), LangChain-style `GuardedTool` (real `StructuredTool` when langchain_core is present, UNVERIFIED against the real library), OpenAI Agents SDK `guard` decorator, Claude Agent SDK `PreToolUse` hook; all fail closed; stand-in tests, `examples/agents/python/guarded_tools.py` |
+| F9c | done | `yog_platform/adapters/`: `guard_function` / `guarded_call` (framework-independent), LangChain `GuardedTool`, OpenAI Agents SDK `guard` decorator and Claude Agent SDK `PreToolUse` hook. Real LangChain `StructuredTool`, OpenAI Agents `function_tool` and the Claude SDK's `HookMatcher`/options contract are verified against the C engine; `examples/agents/python/guarded_tools.py` |
 | F9d | done (CI verified) | Rust `GuardedTool` and `Verdict` in `bindings/rust` over `check_json`: arguments are escaped into the request (no injection), refuses obligations the caller does not perform, fails closed on errors. Written without a Rust compiler locally; CI is the first compile |
 | F9b | done | first-argument fact index (hash of the first argument, source order kept, pruning only): a lookup late in a 2,000-user policy went from 250 to 1.6 microseconds; suites identical; see BENCHMARKS.md |
 | F9e | done (CI built and tested it once) | WebAssembly: `yog/src/api/wasm.c` (3 integer/JSON entry points), `-DYOG_WASM=ON` CMake target, `bindings/wasm` (ES module wrapper, TypeScript types, README), CI job `wasm` (non-blocking). The wrapper's fail-closed logic has 7 stand-in tests and the real-module `engine.test.mjs` passed in CI; not published to npm |

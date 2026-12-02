@@ -119,6 +119,15 @@ if(WIN32)
     ${CMAKE_BINARY_DIR})
 endif()
 
+# ---- install rules for language bindings ----
+# The shared library is installed into the package root so Python wheels and
+# other bindings can ship a self-contained libyog without a separate install step.
+install(TARGETS yog_shared
+  RUNTIME DESTINATION .
+  LIBRARY DESTINATION .
+  ARCHIVE DESTINATION .
+  OPTIONAL)
+
 
 # ---- tests ----
 enable_testing()
@@ -157,6 +166,11 @@ if(YOG_FUZZ)
     target_link_libraries(fuzz_compile PRIVATE yog_api)
     target_compile_options(fuzz_compile PRIVATE -fsanitize=fuzzer)
     target_link_options(fuzz_compile PRIVATE -fsanitize=fuzzer)
+
+    add_executable(fuzz_builtin tests/fuzz/fuzz_builtin.c)
+    target_link_libraries(fuzz_builtin PRIVATE yog_builtin)
+    target_compile_options(fuzz_builtin PRIVATE -fsanitize=fuzzer)
+    target_link_options(fuzz_builtin PRIVATE -fsanitize=fuzzer)
   endif()
 endif()
 

@@ -112,7 +112,7 @@ measurement ([`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)); it only prunes candida
 | Where | What | Verified how |
 | --- | --- | --- |
 | Claude Code | `python -m yog_platform.claude_hook --policy examples/claude_code/guard.yog` as a `PreToolUse` hook | tests; C engine and reference agree on 15 hook requests |
-| Python agents | `yog_platform/adapters/`: `guard_function`, LangChain-style tools, OpenAI Agents SDK decorator, Claude Agent SDK hook; example in `examples/agents/python/` | tests with stand-in tools. **Not run against the real frameworks.** |
+| Python agents | `yog_platform/adapters/`: `guard_function`, LangChain tools, OpenAI Agents SDK decorator, Claude Agent SDK hook; example in `examples/agents/python/` | real LangChain `StructuredTool` and OpenAI Agents `function_tool` calls verified locally against `yogc`; generic and Claude adapters retain stand-in tests |
 | Python binding | `bindings/python/` (ctypes over the C ABI) | CI |
 | Rust | `bindings/rust/`: safe wrapper and a `GuardedTool` for tool calls | CI |
 | WebAssembly / JavaScript | `bindings/wasm/`: Emscripten build of the engine and a fail-closed wrapper | the CI `wasm` job builds and tests it; the job is marked non-blocking and has run once |
@@ -153,14 +153,25 @@ Control can block freshly built executables on some machines; CI is the reliable
 | `yog/tests/conformance`, `property` | black-box cases with hard-coded outcomes; a property oracle that does not use the YOG solver |
 | `yog/tests/differential/diff_v2.py` | C engine versus the independent Python reference on a curated corpus and seeded random policies |
 | `yog/tests/differential/diff_small_models.py` | **exhaustive**: every policy of at most two clauses over a fixed vocabulary against every request (39,384 comparisons) |
-| `tests/platform/` (about 680 tests) | the platform, including decision laws (determinism, order independence, deny and allow monotonicity, precedence, obligation locality), a soundness property for tool-list filtering, and a Cedar differential test |
-| Fuzzing | compile, JSON and regular-expression fuzz harnesses (smoke run in CI; no long campaign yet) |
-| CI | Linux, macOS and Windows builds, ASan/UBSan on Linux, bindings, WebAssembly |
+| `tests/platform/` | the platform, including decision laws (determinism, order independence, deny and allow monotonicity, precedence, obligation locality), a soundness property for tool-list filtering, and a Cedar differential test |
+| `tests/integration/` | real `yogc` HTTP sidecar -> `HttpPDP` -> gateway, official MCP Python SDK stdio client/server through `McpProxy`, real LangChain/OpenAI Agents tools, the Claude Agent SDK hook contract, and Kubernetes manifest checks; container smoke is gated by the blocking `pilot-integration` CI job |
+| `tests/security/red_team/` | 95 adversarial tests against the real engine: forged context, argument smuggling, approval replay/TOCTOU, audit tampering, poisoned output, signed-bundle tampering and sidecar faults |
+| `tests/soak/` | mixed allow/deny/approval traffic through the real engine; checks decision stability, exact audit-chain record count and post-warm-up memory growth (2,000 decisions in CI, 20,000 nightly) |
+| Fuzzing | libFuzzer targets for the compiler/JSON path and the built-in string primitives, with a curated seed corpus; 30-60 s per target in the blocking `robustness` job and 10 min per target nightly |
+| CI | Linux, macOS and Windows builds, ASan/UBSan on Linux, bindings, WebAssembly, a blocking pilot-integration job and a blocking robustness job |
 
 ```sh
 python yog/tests/differential/diff_v2.py --yogc yog/build/yogc
 python yog/tests/differential/diff_small_models.py --yogc yog/build/yogc
 YOGC=$PWD/yog/build/yogc python -m pytest tests yog/tests -q
+
+# pilot integrations (Docker test skips when no daemon is available)
+python -m pip install -r tests/integration/requirements.txt
+YOGC=$PWD/yog/build/yogc python -m pytest tests/integration -q
+
+# robustness: red team and a short soak
+YOGC=$PWD/yog/build/yogc python -m pytest tests/security/red_team tests/soak -q
+YOGC=$PWD/yog/build/yogc python tests/soak/soak.py --iterations 2000 --threads 4
 ```
 
 **What this is not:** there is no machine-checked proof of the decision laws. Cedar's team proves its authorizer in Lean;
@@ -178,7 +189,7 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 | `examples/` | guardrail policies, the Claude Code guard and schema, delegation, agent examples |
 | `tests/` | platform tests, golden extractor cases |
 | `benchmarks/` | corpus generator, harnesses, Cedar/OPA/Casbin adapters |
-| `deploy/` | Dockerfile and Kubernetes manifest (**unverified**: written without a container runtime) |
+| `deploy/` | Dockerfile and Kubernetes manifest; container smoke is CI-gated, and the manifest has not been applied to a cluster |
 | `docs/` | see below |
 
 ### Documentation
@@ -189,6 +200,8 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 | [`INTERFACES.md`](docs/INTERFACES.md) | JSON request/result formats, C API, sidecar endpoints |
 | [`THREAT_MODEL.md`](docs/THREAT_MODEL.md), [`SECURITY.md`](docs/SECURITY.md) | trust boundaries, threats and mitigations |
 | [`OPERATIONS.md`](docs/OPERATIONS.md) | deployment, keys and rotation, shadow-mode rollout, state contract, observability, failure behaviour |
+| [`PILOT_GATES.md`](docs/PILOT_GATES.md) | the pilot sign-off checklist, what CI proves and what only a deployment can prove |
+| [`ROBUSTNESS.md`](docs/ROBUSTNESS.md) | fuzz targets and corpus, red-team coverage, soak harness, evidence, triage and stated limits |
 | [`COMPARISON.md`](docs/COMPARISON.md) | YOG against Cedar, OPA, OpenFGA and agent-guardrail products |
 | [`ROADMAP.md`](docs/ROADMAP.md) | every planned item with its real status |
 | [`COMPILER.md`](docs/COMPILER.md), [`ARCHITECTURE_CHEATSHEET.md`](docs/ARCHITECTURE_CHEATSHEET.md) | compiler internals and a plain-language tour |
@@ -200,11 +213,11 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 
 * No external security review and no beta users; nothing is published to a package index.
 * No formal proof of the decision core.
-* The adapters for LangChain, the OpenAI Agents SDK and the Claude Agent SDK are tested with stand-ins, not the real libraries.
-* The WebAssembly build has passed CI once and is non-blocking; the Docker and Kubernetes files are unverified.
+* Real LangChain, OpenAI Agents and Claude Agent SDK hook integration is verified against the C engine. The Claude test exercises the SDK's own `HookMatcher`/options contract but does not start a model; a live-model scenario remains external work.
+* The WebAssembly build has passed CI once and is non-blocking. The container smoke test runs in the blocking pilot-integration CI job; Docker was unavailable locally, and the Kubernetes manifest has not been applied to a cluster.
 * The `compare` analysis is bounded, and the Z3 proof covers a fragment of the language.
 * The Cedar importer covers a subset (no entity hierarchies or entity attributes).
-* A REPL, language server and VS Code syntax extension exist, but there is no debugger UI and no long fuzzing campaign.
+* A REPL, language server and VS Code syntax extension exist, but there is no debugger UI. Fuzzing is bounded (30-60 s per target on a pull request, 10 min nightly); there is no OSS-Fuzz/continuous corpus and no exhaustive guarantee ([`docs/ROBUSTNESS.md`](docs/ROBUSTNESS.md)).
 * The agent-security benchmarks measure offline policy interception, not live LLM attack success; the live ASR runner exists but has not been run with a model.
 * Native C temporal/sequence operators and VM history buffers are not implemented; `yog_platform` projects those facts for the gateway, and the agent-security guard uses host-side taint to gate benchmark sinks.
 * Only facts are indexed (not rule or decision clauses). The cross-engine tables in docs/BENCHMARKS.md

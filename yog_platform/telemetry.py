@@ -7,6 +7,7 @@ export runs on its own thread and the decision path only does a locked counter u
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 import urllib.request
@@ -116,6 +117,118 @@ class OtlpExporter:
             while not self._stop.wait(self._interval):
                 self.export_once()
         thread = threading.Thread(target=loop, daemon=True, name="yog-otlp")
+        thread.start()
+        return thread
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
+def otlp_traces_payload(spans: list[dict], *, service: str = "yog-sidecar", version: str = "") -> dict:
+    """An OTLP/HTTP JSON ``ExportTraceServiceRequest`` for decision spans."""
+    return {
+        "resourceSpans": [
+            {
+                "resource": {
+                    "attributes": [_attr("service.name", service), _attr("service.version", version)]
+                },
+                "scopeSpans": [
+                    {
+                        "scope": {"name": "yog_platform"},
+                        "spans": spans,
+                    }
+                ],
+            }
+        ]
+    }
+
+
+def make_span(
+    name: str,
+    *,
+    start_ns: int,
+    end_ns: int,
+    attributes: Optional[dict] = None,
+    error_message: Optional[str] = None,
+    trace_id: Optional[str] = None,
+    span_id: Optional[str] = None,
+) -> dict:
+    """Build one OTLP JSON span dictionary (no third-party SDK required)."""
+    attrs = [_attr(k, v) for k, v in sorted((attributes or {}).items()) if v is not None]
+    status = {"code": 2, "message": error_message} if error_message else {"code": 1}
+    return {
+        "traceId": trace_id or os.urandom(16).hex(),
+        "spanId": span_id or os.urandom(8).hex(),
+        "name": name,
+        "kind": 2,  # SPAN_KIND_SERVER
+        "startTimeUnixNano": str(start_ns),
+        "endTimeUnixNano": str(max(end_ns, start_ns + 1)),
+        "attributes": attrs,
+        "status": status,
+    }
+
+
+class OtlpTraceExporter:
+    """Buffers decision spans in memory and posts them to ``<endpoint>/v1/traces``."""
+
+    def __init__(
+        self,
+        endpoint: str,
+        *,
+        interval: float = 5.0,
+        timeout: float = 2.0,
+        max_queue: int = 4096,
+        service: str = "yog-sidecar",
+        version: str = "",
+    ):
+        self._url = endpoint.rstrip("/") + "/v1/traces"
+        self._interval, self._timeout = interval, timeout
+        self._max_queue = max_queue
+        self._service, self._version = service, version
+        self._lock = threading.Lock()
+        self._pending: list[dict] = []
+        self._stop = threading.Event()
+        self.failures = 0
+        self.exports = 0
+        self.dropped = 0
+
+    def record(self, span: dict) -> None:
+        with self._lock:
+            if len(self._pending) >= self._max_queue:
+                self._pending.pop(0)
+                self.dropped += 1
+            self._pending.append(span)
+
+    def export_once(self) -> bool:
+        with self._lock:
+            if not self._pending:
+                return True
+            batch = self._pending
+            self._pending = []
+        try:
+            body = json.dumps(
+                otlp_traces_payload(batch, service=self._service, version=self._version)
+            ).encode()
+            request = urllib.request.Request(
+                self._url,
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=self._timeout) as response:
+                response.read()
+            self.exports += 1
+            return True
+        except Exception:  # best effort: never raise into the caller
+            self.failures += 1
+            return False
+
+    def start(self) -> threading.Thread:
+        def loop() -> None:
+            while not self._stop.wait(self._interval):
+                self.export_once()
+
+        thread = threading.Thread(target=loop, daemon=True, name="yog-otlp-traces")
         thread.start()
         return thread
 

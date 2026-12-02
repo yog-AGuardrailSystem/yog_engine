@@ -5,6 +5,9 @@ __pycache__/
 
 # C extensions
 *.so
+*.dll
+*.dylib
+*.pyd
 
 # Distribution / packaging
 .Python
@@ -228,6 +231,10 @@ benchmarks/results/translations/
 # Benchmark build outputs and scratch files
 benchmarks/results/bin/
 benchmarks/results/tmp/
+
+# libFuzzer writable corpus and crash artifacts (seeds/ is tracked)
+fuzz-corpus/
+fuzz-artifacts/
 
 
 # MSVC / Windows build outputs (yog/build*/ above covers the usual trees)
