@@ -118,7 +118,7 @@ extern "C" {
 /// Version of this crate, kept equal to the C library version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Version string reported by the linked C library (for example "0.2.0-alpha.1").
+/// Version string reported by the linked C library (for example "1.0.0").
 pub fn library_version() -> String {
     // SAFETY: yog_version returns a pointer to a static NUL-terminated string.
     unsafe {

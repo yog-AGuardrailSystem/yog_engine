@@ -1,6 +1,7 @@
 """Every manifest must describe the same release as the C header."""
 from __future__ import annotations
 
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -47,3 +48,17 @@ def test_python_packages_match_header() -> None:
 
 def test_rust_crate_matches_header() -> None:
     assert _toml(ROOT / "bindings" / "rust" / "Cargo.toml")["package"]["version"] == _header_version()
+    
+
+def _json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_wasm_package_matches_header() -> None:
+    package = _json(ROOT / "bindings" / "wasm" / "package.json")
+    assert package["version"] == _header_version()
+
+
+def test_vscode_extension_matches_header() -> None:
+    manifest = _json(ROOT / ".vscode" / "extensions" / "yog-syntax" / "package.json")
+    assert manifest["version"] == _header_version()
