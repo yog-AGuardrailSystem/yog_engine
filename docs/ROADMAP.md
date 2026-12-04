@@ -26,7 +26,7 @@ reference interpreter and the `bindings/python/yog` package share the import nam
 ## 2. Decisions
 
 - **License: Apache-2.0 everywhere.** Root `LICENSE`, `README.md`, every `pyproject.toml` and `Cargo.toml` are aligned in P0-4.
-- **Single version** across C library, Python and Rust packages, starting at `0.2.0-alpha.1` (`0.2.0a1` for Python).
+- **Single version** across C library, Python and Rust packages, now at `1.0.0` (previously `0.2.0-alpha.1`; `0.2.0a1` for Python).
 - Unenforced resource caps are a DoS hole in a fail-closed engine: treat them as security fixes.
 - `yog_studio` is out of scope until a WASM build exists.
 - Recursion/tabling is 1.x. For 1.0, precompute role inheritance into facts and add a stdlib `under(path, prefix)` for resource trees.

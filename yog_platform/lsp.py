@@ -112,7 +112,7 @@ class YogLanguageServer:
                         "textDocumentSync": 1,
                         "hoverProvider": True,
                     },
-                    "serverInfo": {"name": "yog-lsp", "version": "0.2.0"},
+                    "serverInfo": {"name": "yog-lsp", "version": "1.0.0"},
                 },
             })
         elif method == "shutdown":

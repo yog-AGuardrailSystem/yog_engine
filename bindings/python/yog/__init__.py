@@ -47,7 +47,7 @@ __all__ = [
     "__version__",
 ]
 
-__version__ = "0.2.0a1"
+__version__ = "1.0.0"
 
 ALLOW = "ALLOW"
 DENY = "DENY"

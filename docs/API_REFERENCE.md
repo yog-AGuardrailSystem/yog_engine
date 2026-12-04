@@ -4,7 +4,7 @@
 
 The C library (`libyog`) exposes a stable, thread-safe policy evaluation ABI:
 
-- `const char *yog_version(void)` — library version string (`0.2.0`).
+- `const char *yog_version(void)` — library version string (`1.0.0`).
 - `YogPolicy *yog_compile(const char *source, size_t len, YogError *err)` — compile a policy from UTF-8 source. Returns `NULL` and populates `err` on syntax/semantic errors.
 - `void yog_free(YogPolicy *policy)` — free a compiled policy.
 - `int yog_policy_version(const YogPolicy *policy)` — language version (`1` or `2`).
