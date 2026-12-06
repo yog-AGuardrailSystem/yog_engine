@@ -1,7 +1,8 @@
 # Changelog
 
 All notable changes to YOG are documented in this file.
-## [1.0.0] - 2026-12-04
+
+## [1.0.0] - 2026-12-07
 
 First stable release. Freezes the C ABI declared in `yog.h` and moves the C library, Python wheel, Rust crate, WASM package and VS Code extension to a single version, 1.0.0. It includes everything from the 0.2.0a1 pre-release below.
 
@@ -14,7 +15,7 @@ First stable release. Freezes the C ABI declared in `yog.h` and moves the C libr
 - **Linux Benchmarks & Agent Security**: committed benchmark suite, URL reputation with lookalike detection, fail-closed provenance, bounded cross-step information flow.
 
 ### Breaking changes
-- - The C ABI and result struct changed in 0.2.0: `YogDecision` has a new value and the result now carries obligations. Rebuild against the new `yog.h`, and make sure any code that switches on `YogDecision` handles the new value.
+- The C ABI and result struct changed in 0.2.0: `YogDecision` has a new value and the result now carries obligations. Rebuild against the new `yog.h`, and make sure any code that switches on `YogDecision` handles the new value.
 - The text context string of `yog_check()` remains for trusted callers only. Untrusted values must use the JSON path.
 - Policies without a `version` statement, and policies that use no v2 construct, behave as before.
 
@@ -22,7 +23,7 @@ First stable release. Freezes the C ABI declared in `yog.h` and moves the C libr
 - C: rebuild against the new `yog.h`; `YOG_VERSION_STRING` is now `"1.0.0"`.
 - Python: `yog.__version__` is now `"1.0.0"`.
 - Rust and WASM: bump the crate and package dependencies to 1.0.0.
-- - See `docs/MIGRATION.md` for step-by-step migration instructions.
+- See `docs/MIGRATION.md` for step-by-step migration instructions.
 
 ## [0.2.0a1] - Pre-release, superseded by 1.0.0
 
