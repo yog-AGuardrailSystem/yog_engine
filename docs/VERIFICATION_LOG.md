@@ -72,6 +72,21 @@ ASan/UBSan, libFuzzer and the container smoke test are Linux-only and run in CI
 (`robustness` and `pilot-integration` jobs). They passed on `main@1e06b15`.
 No local claim is made for them here.
 
+## Branch cleanup verification (2026-12-07)
+
+Two stale remote branches were deleted. The safety check was performed **after**
+the deletion, from the closed pull requests and their `refs/pull/N/head` refs:
+
+| Deleted branch | Associated PR | Tip | Unique content vs `main` | Verdict |
+| --- | --- | --- | --- | --- |
+| `task/b2-2-benchmark-audit` | #36 closed as duplicate; #35 merged | `b1fd307` | none. `git diff origin/main b1fd307` reports only the security-review doc that `main` has; the branch predates it. | safe |
+| `task/b3-3-security-review` | #34 closed; #37 merged the final version | `3323efb` | only `docs/SECURITY_REVIEW_2026-12.md`, blob `bce238a` identical to `main` | safe |
+
+Neither PR was open when the branches were deleted. Both tips are still
+recoverable from `refs/pull/34/head` and `refs/pull/35/head`. The ordering is
+recorded because the diff check belongs **before** deletion; on this occasion
+the result was safe, but that was verified rather than assumed.
+
 ## Reproduction
 
 ```bash
