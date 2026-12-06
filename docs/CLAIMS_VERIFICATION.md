@@ -2,11 +2,19 @@
 
 **Task:** B2-1 — turn the six behavioural claims in the README into rerunnable
 evidence, with a verdict for each.
-**Commit verified:** `1e06b15` (`main`).
+**Commit verified:** `1e06b15` (`main`) for the existing suites; the four new
+replay tests were run on `docs/b3-1-ci-verification` at `6c7f451`, which PR #40
+carries.
 **Branch used:** `docs/b2-1-claims-evidence`.
-**Result:** all six claims are supported by passing tests on the real C engine
-and the Python reference. The sections below state exactly what was run, what
-came back, and what the evidence does **not** cover.
+**Result: partial.** Five claims are verified, each with its limits named. The
+sixth — originally "injection-proof requests" — is **Partial**: the
+mechanism is verified, but the wording promised more than the parser can
+guarantee. The README bullet has been rewritten to "structured requests resist
+fact-forging", and the limitation is stated below. Nothing here is a claim of
+production readiness, and no claim is supported only by marketing copy.
+
+The sections below state exactly what was run, what came back, and what the
+evidence does **not** cover.
 
 ## Scope
 
@@ -18,16 +26,21 @@ The README's "The decision contract" section makes six claims:
    obligation or refuse the call.
 3. **Fail closed** — any evaluation error, type error, limit violation or
    malformed request is an error that callers treat as `DENY`.
-4. **Injection-proof requests** — a JSON request is flattened into typed facts
-   by a strict C parser; values never pass through policy text.
-5. **Deterministic** — the engine never reads a clock, a file or the network;
-   time and state arrive in the request, so decisions replay.
+4. **Structured requests resist fact-forging** — a JSON request is flattened
+   into typed facts by a strict C parser; values never pass through policy
+   text, and duplicate keys, unknown fields and forged top-level fields are
+   rejected.
+5. **Deterministic for the same policy, state version and inputs** — the engine
+   never reads a clock, a file or the network; time and state arrive in the
+   request, so decisions replay when the policy, state and inputs are unchanged.
 6. **Declarative** — no I/O, no native calls, no recursion; built-ins include a
    linear-time regular-expression matcher with no backtracking.
 
-Verdicts use three labels: **Verified** (the claim is checked directly and
+Verdicts use four labels: **Verified** (the claim is checked directly and
 passes), **Verified with limits** (passes on the tested surfaces, with the
-limitation named), and **External** (cannot be established from the repository).
+limitation named), **Partial** (the mechanism is verified, but the claim as
+originally worded promises more than the mechanism provides and had to be
+narrowed), and **External** (cannot be established from the repository).
 
 ## Summary
 
@@ -36,8 +49,8 @@ limitation named), and **External** (cannot be established from the repository).
 | 1 | Precedence and default deny | **Verified** | `test_v2` precedence lattice; `test_laws` precedence/monotonicity; conformance default-deny cases |
 | 2 | Obligations are data | **Verified** | `test_v2` order/dedup/DENY; `test_laws` winning-kind property; gateway obligation tests |
 | 3 | Fail closed | **Verified with limits** | `test_security` limits; `test_builtin` invalid regex; red-team fault and bypass suites |
-| 4 | Injection-proof requests | **Verified with limits** | `test_json` strict parsing; red-team argument/actor/state smuggling; sidecar body checks |
-| 5 | Deterministic and replayable | **Verified** (behavioural) | `test_laws` determinism; replay test 200× + 5 restarts; differential equality; static I/O scan |
+| 4 | Structured requests resist fact-forging | **Partial** | `test_json` strict parsing and duplicate-key rejection; red-team argument/actor/state smuggling; fact-order permutations; sidecar body checks |
+| 5 | Deterministic for the same policy, state version and inputs | **Verified** (behavioural) | `test_laws` determinism; replay test 200× + 5 restarts; fact-order permutations; cross-platform decision digest; differential equality; static I/O scan |
 | 6 | Declarative, no recursion, linear regex | **Verified with limits** | `test_sema` C5; Thompson-NFA source; `test_builtin` hostile patterns; static I/O/native-call scan |
 
 ## Environment
@@ -198,11 +211,19 @@ for every conceivable fault. A crash in a path no test exercises, or a bug in a
 third-party enforcement point, is outside this evidence. This is why the 1.0
 gate still requires an independent security review.
 
-## 4. Injection-proof requests
+## 4. Structured requests resist fact-forging (partial)
 
-**Claim.** A JSON request is flattened into typed facts by a strict C parser;
-its values never pass through policy text, so an agent cannot inject policy by
-choosing its arguments.
+**Claim (rewritten).** A JSON request is flattened into typed facts by a strict
+C parser; its values never pass through policy text. Duplicate keys, unknown
+fields and forged top-level fields are rejected, so agent-chosen arguments
+cannot add facts, change the actor, environment, state or clock, or append
+policy text.
+
+**What was withdrawn.** The earlier bullet said "injection-proof requests". That
+is too strong: the parser guarantees that request values are data and that the
+request shape is strict. It does not decide whether the **caller** built the
+request from trusted inputs, and it does not make tool arguments safe to act on
+downstream. Both limits are stated below.
 
 **Evidence.**
 
@@ -210,6 +231,13 @@ choosing its arguments.
   `unknown field` in `state`), typed flattening, rejection of a built-in name
   used as a fact, and a test that a forged fact's text is only visible as
   *data* to a policy that asks for that text.
+- `tests/platform/test_decision_replay.py::test_duplicate_json_keys_are_rejected`
+  — a request with two `actor` keys is refused (`duplicate object key`) and never
+  produces `ALLOW`. The parser does not let a later value silently win.
+- `tests/platform/test_decision_replay.py::test_shuffled_fact_order_does_not_change_the_decision`
+  — all six orderings of three independently supplied facts produce the same
+  `ALLOW`, and adding a matching `role(..., "banned")` fact still wins with
+  `DENY` regardless of order. Fact order is not a lever for the agent.
 - `tests/security/red_team/test_bypass.py::test_agent_cannot_choose_actor_environment_state_or_clock`,
   `::test_agent_cannot_smuggle_extractor_facts_through_argument_names`,
   `::test_argument_keys_cannot_add_a_new_top_level_fact`,
@@ -226,21 +254,32 @@ choosing its arguments.
 
 ```
 test_json: PASS: test_json (161 checks)
+9 passed   (tests/platform/test_decision_replay.py)
 95 passed  (tests/security/red_team)
 49 passed  (tests/platform/test_gateway.py)
 ```
 
-**Limits.** The claim is that agent-controlled values cannot become policy or
-trusted facts. It does **not** say tool arguments are safe to pass downstream:
+**Limits.** The guarantee holds **when the enforcement point builds the
+request**. The engine entry points (`check-json`, `yog_check_json`) also accept
+a `facts` array from whoever calls them; the engine cannot tell whether those
+facts came from a trusted source. The included `Gateway` derives facts from
+extractors, principals and history — never from the agent's argument names —
+and the red-team suite covers that path. A third-party caller that puts
+agent-controlled text into `facts` or `state` is outside this guarantee, which
+is why the verdict is **Partial** and not "Verified".
+
+The claim also does **not** say tool arguments are safe to pass downstream:
 shell, SQL, HTTP and Kubernetes extractors report `parsed: false` rather than
 guessing, and the downstream tool still needs its own defences. Extraction is
 covered by the golden extractor cases and the red-team bypass suite.
 
-## 5. Deterministic and replayable
+## 5. Deterministic for the same policy, state version and inputs
 
-**Claim.** The engine never reads a clock, a file or the network. State and time
-arrive in the request, so a decision can be replayed from the request and the
-policy.
+**Claim (rewritten).** The engine never reads a clock, a file or the network.
+State and time arrive in the request, so a decision can be replayed from the
+request and the policy **when the policy text, the state version and the inputs
+are unchanged**. The claim is not that unrelated inputs, policies or state
+produce the same decision — they are supposed to differ.
 
 **Evidence.**
 
@@ -253,6 +292,17 @@ policy.
   the decision, reason and obligation names are identical every time. A separate
   test proves the two requests really produce different decisions, so the replay
   test cannot pass vacuously.
+- `tests/platform/test_decision_replay.py::test_shuffled_fact_order_does_not_change_the_decision`
+  — the order in which independent facts arrive is not part of the input: all
+  six permutations give the same result.
+- `tests/platform/test_decision_replay.py::test_decision_output_hash_is_stable_across_platforms`
+  — a SHA-256 digest over five gateway requests and all six fact orderings is
+  pinned in the test. It is produced on Windows and re-computed on Linux and
+  macOS in CI, so a decision, reason or obligation that changes on one platform
+  fails the build.
+- `tests/platform/test_decision_replay.py::test_audit_entries_are_stable_apart_from_the_chain`
+  — with a fixed clock, the same audit fields produce identical records apart
+  from `seq`, `prev_hash` and `hash`.
 - `yog/tests/differential/diff_v2.py` and `diff_small_models.py` — the C engine
   and the independent Python reference agree on every compared request, so
   determinism of the reference transfers to the C engine on those spaces.
@@ -271,16 +321,22 @@ policy.
 
 ```
 542 passed  (tests/platform/test_laws.py)
-5 passed    (tests/platform/test_decision_replay.py)
+9 passed    (tests/platform/test_decision_replay.py)
 all 2393 comparisons agree (893 curated, 1500 random over 60 policies)
 all 39384 comparisons agree: 1641 policies x 24 requests
 ```
 
 **Limits.** This is behavioural evidence, not a proof. The replay test covers
-two requests and five restarts, not every policy. The static scan is a grep for
-known I/O symbols, not a whole-program analysis. Compiler, libc or allocator
-nondeterminism that changed only internal state (not the result) would not be
-caught, and is not claimed to matter for replayability of the decision.
+two requests and five restarts, not every policy, and the cross-platform digest
+covers the curated corpus rather than arbitrary policies. The static scan is a
+grep for known I/O symbols, not a whole-program analysis. Compiler, libc or
+allocator nondeterminism that changed only internal state (not the result) would
+not be caught, and is not claimed to matter for replayability of the decision.
+
+Replay is scoped: the same policy text, the same state version/values and the
+same inputs (`args`, `env`, `now`, `facts`). Changing any of them is expected to
+change the decision. An operator who deploys a different policy and expects the
+old decisions has a change-management problem, not a determinism claim.
 
 ## 6. Declarative: no I/O, no native calls, no recursion; linear-time regex
 
@@ -351,7 +407,7 @@ differential suites, not proved correct.
 | `test_security` | `yog/build/Debug/test_security.exe` | 129 checks pass |
 | decision laws | `pytest tests/platform/test_laws.py -q` | 542 passed |
 | gateway | `pytest tests/platform/test_gateway.py -q` | 49 passed |
-| replay | `pytest tests/platform/test_decision_replay.py -q` | 5 passed |
+| replay | `pytest tests/platform/test_decision_replay.py -q` | 9 passed |
 | red team | `pytest tests/security/red_team -q` | 95 passed |
 | conformance | `run_conformance.py --yogc <yogc>` | 38 + 21 + 10 cases pass |
 | small models | `diff_small_models.py --yogc <yogc>` | 39,384 comparisons agree |
