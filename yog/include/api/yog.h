@@ -42,11 +42,11 @@
 
 /* Library version.  Keep in sync with project(VERSION) in CMakeLists.txt and
  * the Python/Rust package manifests (tests/test_versions.py checks this). */
-#define YOG_VERSION_MAJOR 0
-#define YOG_VERSION_MINOR 2
+#define YOG_VERSION_MAJOR 1
+#define YOG_VERSION_MINOR 0
 #define YOG_VERSION_PATCH 0
-#define YOG_VERSION_PRERELEASE "alpha.1"
-#define YOG_VERSION_STRING "0.2.0-alpha.1"
+#define YOG_VERSION_PRERELEASE ""
+#define YOG_VERSION_STRING "1.0.0"
 
 #ifdef __cplusplus
 extern "C" {
@@ -120,7 +120,7 @@ typedef struct {
 /* "ALLOW", "DENY" or "REQUIRE_APPROVAL" ("UNKNOWN" for any other value). */
 YOG_API const char *yog_decision_name(YogDecision decision);
 
-/* Version of the loaded library, e.g. "0.2.0-alpha.1".  Compare with
+/* Version of the loaded library, e.g. "1.0.0".  Compare with
  * YOG_VERSION_STRING to detect a header/library mismatch. */
 YOG_API const char *yog_version(void);
 

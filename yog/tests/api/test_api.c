@@ -174,8 +174,13 @@ static void test_version_matches_header(void)
     TEST_CHECK(strcmp(version, YOG_VERSION_STRING) == 0);
     {
         char expected[32];
-        snprintf(expected, sizeof expected, "%d.%d.%d-%s", YOG_VERSION_MAJOR,
-                 YOG_VERSION_MINOR, YOG_VERSION_PATCH, YOG_VERSION_PRERELEASE);
+        if (YOG_VERSION_PRERELEASE[0] != '\0') {
+            snprintf(expected, sizeof expected, "%d.%d.%d-%s", YOG_VERSION_MAJOR,
+                     YOG_VERSION_MINOR, YOG_VERSION_PATCH, YOG_VERSION_PRERELEASE);
+        } else {
+            snprintf(expected, sizeof expected, "%d.%d.%d", YOG_VERSION_MAJOR,
+                     YOG_VERSION_MINOR, YOG_VERSION_PATCH);
+        }
         TEST_CHECK(strcmp(version, expected) == 0);
     }
 }

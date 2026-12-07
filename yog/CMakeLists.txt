@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(yog VERSION 0.2.0 LANGUAGES C)
+project(yog VERSION 1.0.0 LANGUAGES C)
 
 # The C header is the single source of the version string; fail early if the
 # CMake project version drifts from it.
