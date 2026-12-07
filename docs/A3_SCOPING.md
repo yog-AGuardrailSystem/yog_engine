@@ -88,7 +88,8 @@ throughput and latency percentiles at a scale a laptop cannot reach.
 
 **What is missing**
 
-- Cluster access, a scheduler account and a pinned node type.
+- Cluster access, a scheduler account and a pinned node type (tracked in
+  issue #53).
 - A run manifest: commit, compiler, flags, CPU model, memory, kernel, request
   corpus hash.
 - A budget for the comparison engines (Go/Rust toolchains on the node).
@@ -141,8 +142,8 @@ can:
 - print the external gates (#38, #48, #49) that it **cannot** satisfy, and exit
   non-zero only for repository-controlled failures.
 
-That is a code change and should be its own PR. It must not pretend to satisfy
-the external gates.
+That is a code change and should be its own PR; it is tracked in issue #52. It
+must not pretend to satisfy the external gates.
 
 **Definition of done**
 
@@ -154,11 +155,11 @@ the external gates.
 
 ## 4. Recommendation
 
-| Task | Can be completed in this repository now? | Blocker |
-| --- | --- | --- |
-| A3-1 live agent harness | no | API key + model budget |
-| A3-2 HPC study | no | cluster access + machine time |
-| A3-3 quality gate | yes | none; implement as its own PR |
+| Task | Can be completed in this repository now? | Blocker | Tracking |
+| --- | --- | --- | --- |
+| A3-1 live agent harness | no | API key + model budget | #48 |
+| A3-2 HPC study | no | cluster access + machine time | #53 |
+| A3-3 quality gate | yes | none; implement as its own PR | #52 |
 
 If A3-3 is the intended meaning, it is the only A3 item that should be built
 before the 1.0 tag. A3-1 and A3-2 should stay open with the acceptance criteria
