@@ -46,10 +46,12 @@ $ yogc check-json policy.yog request.json
   none. The enforcement point must perform every obligation or refuse the call.
 - **Fail closed.** Any evaluation error, type error, limit violation or malformed request is an error that callers treat
   as DENY.
-- **Injection-proof requests.** A JSON request is flattened into typed facts by a strict C parser; its values never pass
-  through policy text, so an agent cannot inject policy by choosing its arguments.
-- **Deterministic.** The engine never reads a clock, a file or the network. State and time arrive in the request
-  (`state`, `now`), so a decision can be replayed from the request and the policy.
+- **Structured requests resist fact-forging.** A JSON request is flattened into typed facts by a strict C parser; its
+  values never pass through policy text, so agent-chosen arguments cannot add facts, change the actor, environment,
+  state or clock, or inject policy. This covers forged facts, not whether a tool is safe to act on the value.
+- **Deterministic for the same policy, state version and inputs.** The engine never reads a clock, a file or the
+  network. State and time arrive in the request (`state`, `now`), so a decision can be replayed when the policy, state
+  and inputs are unchanged; changing them is expected to change the decision.
 - Declarative: no I/O, no native calls, no recursion. Built-ins: `in`, `matches` (linear-time regular expressions, no
   backtracking), `glob`, `under` (normalised paths, `..` cannot escape), `starts_with`, `ends_with`, `contains`, and
   `cidr` for IPv4 and IPv6.
