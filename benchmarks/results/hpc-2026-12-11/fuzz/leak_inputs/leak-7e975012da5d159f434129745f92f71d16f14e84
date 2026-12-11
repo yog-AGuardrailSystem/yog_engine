@@ -1,0 +1,6 @@
+version 2
+
+input arg(text, any)
+
+rule runUto(olU,_ , "÷httt"):
+  n(U0)

@@ -1,0 +1,7 @@
+version 2
+
+# any)
+
+rule nt(_,Uxxxxxx,xx,UU,U, ""):
+  n(U)
+ 

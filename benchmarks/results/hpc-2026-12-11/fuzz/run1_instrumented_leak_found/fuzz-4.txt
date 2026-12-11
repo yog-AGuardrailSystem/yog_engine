@@ -1,0 +1,81 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 691167672
+INFO: Loaded 1 modules   (9072 inline 8-bit counters): 9072 [0x5e91089ce0f8, 0x5e91089d0468), 
+INFO: Loaded 1 PC tables (9072 PCs): 9072 [0x5e91089d0468,0x5e91089f3b68), 
+INFO:      941 files found in corpus
+INFO: seed corpus: files: 941 min: 1b max: 2509b total: 131661b rss: 35Mb
+#943	INITED cov: 1195 ft: 4632 corp: 668/98Kb exec/s: 0 rss: 66Mb
+#1243	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2520 exec/s: 0 rss: 68Mb L: 44/2509 MS: 5 ChangeBinInt-InsertByte-EraseBytes-InsertByte-CopyPart-
+#2199	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2520 exec/s: 0 rss: 71Mb L: 30/2509 MS: 1 EraseBytes-
+#2275	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2520 exec/s: 0 rss: 71Mb L: 19/2509 MS: 1 EraseBytes-
+#2356	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2520 exec/s: 0 rss: 71Mb L: 32/2509 MS: 1 EraseBytes-
+#4733	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2542 exec/s: 0 rss: 80Mb L: 6/2509 MS: 2 ChangeBit-EraseBytes-
+#5294	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2542 exec/s: 0 rss: 81Mb L: 24/2509 MS: 1 EraseBytes-
+#5596	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2542 exec/s: 0 rss: 82Mb L: 18/2509 MS: 2 EraseBytes-CopyPart-
+#5607	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2542 exec/s: 0 rss: 82Mb L: 54/2509 MS: 1 EraseBytes-
+#5793	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2542 exec/s: 0 rss: 83Mb L: 1235/2509 MS: 1 EraseBytes-
+#5854	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2542 exec/s: 0 rss: 83Mb L: 14/2509 MS: 1 EraseBytes-
+#9650	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2575 exec/s: 0 rss: 95Mb L: 14/2509 MS: 1 EraseBytes-
+#9927	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2575 exec/s: 0 rss: 96Mb L: 5/2509 MS: 2 ChangeByte-EraseBytes-
+#10653	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2575 exec/s: 0 rss: 100Mb L: 10/2509 MS: 1 EraseBytes-
+#11224	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2575 exec/s: 0 rss: 101Mb L: 159/2509 MS: 1 EraseBytes-
+#12045	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2575 exec/s: 0 rss: 105Mb L: 67/2509 MS: 1 EraseBytes-
+#12327	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2575 exec/s: 0 rss: 106Mb L: 281/2509 MS: 2 ChangeByte-EraseBytes-
+#12527	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2575 exec/s: 0 rss: 106Mb L: 357/2509 MS: 5 InsertRepeatedBytes-ShuffleBytes-ChangeBit-InsertRepeatedBytes-EraseBytes-
+#13902	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2586 exec/s: 0 rss: 110Mb L: 22/2509 MS: 5 ChangeByte-CopyPart-ChangeASCIIInt-ShuffleBytes-EraseBytes-
+#15223	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2597 exec/s: 15223 rss: 114Mb L: 44/2509 MS: 1 EraseBytes-
+#15560	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2597 exec/s: 15560 rss: 115Mb L: 2/2509 MS: 2 ShuffleBytes-EraseBytes-
+#16401	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2597 exec/s: 16401 rss: 118Mb L: 9/2509 MS: 1 EraseBytes-
+#16583	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2597 exec/s: 16583 rss: 118Mb L: 17/2509 MS: 2 ChangeASCIIInt-EraseBytes-
+#16604	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2597 exec/s: 16604 rss: 118Mb L: 11/2509 MS: 1 EraseBytes-
+#18043	REDUCE cov: 1195 ft: 4632 corp: 668/98Kb lim: 2608 exec/s: 18043 rss: 121Mb L: 136/2509 MS: 4 CrossOver-ShuffleBytes-EraseBytes-EraseBytes-
+#18554	RELOAD cov: 1198 ft: 4640 corp: 676/100Kb lim: 2608 exec/s: 18554 rss: 135Mb
+#18590	NEW    cov: 1198 ft: 4643 corp: 677/100Kb lim: 2608 exec/s: 18590 rss: 135Mb L: 373/2509 MS: 1 CopyPart-
+#19496	REDUCE cov: 1198 ft: 4643 corp: 677/100Kb lim: 2608 exec/s: 19496 rss: 138Mb L: 19/2509 MS: 1 EraseBytes-
+#20973	REDUCE cov: 1198 ft: 4643 corp: 677/100Kb lim: 2619 exec/s: 20973 rss: 141Mb L: 43/2509 MS: 2 ShuffleBytes-EraseBytes-
+#22045	REDUCE cov: 1198 ft: 4643 corp: 677/100Kb lim: 2619 exec/s: 22045 rss: 145Mb L: 199/2509 MS: 2 ShuffleBytes-EraseBytes-
+#22481	NEW    cov: 1198 ft: 4648 corp: 678/100Kb lim: 2619 exec/s: 22481 rss: 145Mb L: 186/2509 MS: 1 EraseBytes-
+#23866	REDUCE cov: 1198 ft: 4648 corp: 678/100Kb lim: 2630 exec/s: 23866 rss: 149Mb L: 15/2509 MS: 5 CMP-InsertByte-ChangeBit-ShuffleBytes-EraseBytes- DE: "input"-
+#24972	REDUCE cov: 1198 ft: 4648 corp: 678/100Kb lim: 2641 exec/s: 24972 rss: 152Mb L: 109/2509 MS: 1 EraseBytes-
+#25383	REDUCE cov: 1198 ft: 4648 corp: 678/100Kb lim: 2641 exec/s: 25383 rss: 153Mb L: 350/2509 MS: 1 EraseBytes-
+... [3667 lines total; middle omitted] ...
+#3447541	REDUCE cov: 1369 ft: 6636 corp: 1223/638Kb lim: 4096 exec/s: 5774 rss: 492Mb L: 29/4089 MS: 1 EraseBytes-
+#3447638	REDUCE cov: 1369 ft: 6636 corp: 1223/638Kb lim: 4096 exec/s: 5774 rss: 492Mb L: 185/4089 MS: 2 CopyPart-EraseBytes-
+#3450100	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5779 rss: 492Mb L: 2746/4089 MS: 2 ChangeBit-EraseBytes-
+#3451010	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5770 rss: 492Mb L: 1106/4089 MS: 1 EraseBytes-
+#3451482	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5771 rss: 492Mb L: 170/4089 MS: 2 EraseBytes-CopyPart-
+#3452103	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5772 rss: 492Mb L: 11/4089 MS: 1 EraseBytes-
+#3454774	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5777 rss: 492Mb L: 307/4089 MS: 1 EraseBytes-
+#3455265	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5778 rss: 492Mb L: 565/4089 MS: 1 EraseBytes-
+#3455786	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5778 rss: 492Mb L: 529/4089 MS: 1 EraseBytes-
+#3457289	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5771 rss: 492Mb L: 42/4089 MS: 2 ChangeBinInt-EraseBytes-
+#3457622	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5772 rss: 492Mb L: 451/4089 MS: 3 ChangeBit-InsertByte-EraseBytes-
+#3461986	REDUCE cov: 1369 ft: 6636 corp: 1223/637Kb lim: 4096 exec/s: 5779 rss: 492Mb L: 341/4089 MS: 4 ChangeBit-CMP-InsertRepeatedBytes-EraseBytes- DE: "!="-
+
+=================================================================
+==3401967==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x5e91087eab65  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x214b65)
+    #1 0x5e91088f4d09  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x31ed09)
+    #2 0x5e91088f2a62  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x31ca62)
+    #3 0x5e91088dde7f  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x307e7f)
+    #4 0x5e91088d71ac  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x3011ac)
+    #5 0x5e910883c31d  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x26631d)
+    #6 0x5e910883b20f  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x26520f)
+    #7 0x5e91086c0f37  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xeaf37)
+    #8 0x5e91086c3f73  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xedf73)
+    #9 0x5e91086c550b  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xef50b)
+    #10 0x5e91086c6ec7  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xf0ec7)
+    #11 0x5e91086a4e82  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xcee82)
+    #12 0x5e910868b793  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xb5793)
+    #13 0x75a6e8029d8f  (/lib/x86_64-linux-gnu/libc.so.6+0x29d8f) (BuildId: 7862ef0b2307b4405b1537ff82261f0cd997fcdb)
+
+SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).
+INFO: to ignore leaks on libFuzzer side use -detect_leaks=0.
+
+MS: 1 ShuffleBytes-; base unit: a89fc2d18676c2d1660c5b4640ccd6c24894d3db
+0x76,0x65,0x72,0x73,0x69,0x6f,0x6e,0x20,0x32,0xa,0xa,0x69,0x6e,0x70,0x75,0x74,0x20,0x61,0x72,0x67,0x28,0x74,0x65,0x78,0x74,0x2c,0x20,0x61,0x6e,0x79,0x29,0xa,0xa,0x72,0x75,0x6c,0x65,0x20,0x72,0x75,0x6e,0x55,0x74,0x6f,0x28,0x6f,0x6c,0x55,0x2c,0x5f,0x20,0x2c,0x20,0x22,0xf7,0x68,0x74,0x74,0x74,0x22,0x29,0x3a,0xa,0x20,0x20,0x6e,0x28,0x55,0x30,0x29,0xa,
+version 2\012\012input arg(text, any)\012\012rule runUto(olU,_ , \"\367httt\"):\012  n(U0)\012
+artifact_prefix='artifacts/'; Test unit written to artifacts/leak-7e975012da5d159f434129745f92f71d16f14e84
+Base64: dmVyc2lvbiAyCgppbnB1dCBhcmcodGV4dCwgYW55KQoKcnVsZSBydW5VdG8ob2xVLF8gLCAi92h0dHQiKToKICBuKFUwKQo=
