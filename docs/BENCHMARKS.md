@@ -353,9 +353,88 @@ measured 40.7k-44.7k `ReferencePDP` decisions/s across 1-8 threads with 0 errors
 and peaked at 2,850.4 KiB traced Python heap for the 2,000-fact policy. These are
 host-specific measurements, not a general performance claim.
 
+## 8.2 Single-node many-core scale study (A3-2, 2026-12-14)
+
+Issue #53. One lab workstation, **not a cluster** and not an exclusive node. Results describe
+this node, this generated corpus and commit `9f96130` only.
+
+| Item | Value |
+| --- | --- |
+| Node | 2 × Intel Xeon Gold 6248 @ 2.50 GHz; 40 physical cores, 80 logical (SMT2); 2 NUMA nodes; 125 GiB RAM visible |
+| OS | Linux 6.8.0-138-generic; cpufreq governor `powersave` (not under our control) |
+| Toolchain | clang 23.1.7 (Release, `-O3 -DNDEBUG`), Go 1.27.5, Python 3.11 |
+| Commit measured | `9f96130` — the pre-registration commit (manifest written before any measurement) |
+| Manifest | [`benchmarks/hpc/manifest.json`](../benchmarks/hpc/manifest.json) (design, environment, corpus SHA-256, every config) |
+| Raw data / analysis | [`benchmarks/results/hpc-scale-2026-12-14/`](../benchmarks/results/hpc-scale-2026-12-14/) (`raw/*.jsonl`); [`benchmarks/hpc/analyze.py`](../benchmarks/hpc/analyze.py) reproduces `summary.md` byte for byte |
+
+**Boundaries.** *In-process warm*: one compiled policy shared by N threads calling `yog_check()`,
+pinned socket-0 cores first, then socket-1 cores, then SMT siblings
+([`bench_scale.c`](../yog/tests/bench/bench_scale.c)). *Service*: the sidecar
+(`python -m yog_platform serve`, one process) over loopback HTTP/1.1 keep-alive, server on
+socket 0, Go closed-loop client on socket 1. Loopback is not a network service.
+
+**Method.** 3 policy sizes × 10 thread counts × 5 repetitions (10 s after 2 s warm-up, shuffled
+order); 4 service modes × 7 concurrency levels × 5 repetitions (20 s after 3 s warm-up). Every
+decision was compared with the expected one: **31.36 billion in-process and 3.38 million service
+decisions, 0 mismatches, 0 errors**; all 150 + 140 registered runs passed. Cells are medians with a
+95% bootstrap interval of the median.
+
+### 8.2.1 In-process scaling (decisions/s, median)
+
+| Threads | small | medium | large | Efficiency (medium) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1.56 M | 1.29 M | 1.16 M | 1.00 |
+| 8 | 11.7 M | 9.65 M | 8.54 M | 0.93 |
+| 20 (socket 0 full) | 24.2 M | 19.8 M | 17.8 M | 0.77 |
+| 40 (all physical cores) | **48.1 M** | **38.9 M** | **35.5 M** | 0.75 |
+| 60 (+20 SMT siblings) | 46.0 M | 38.2 M | 35.2 M | 0.49 |
+| 80 (all SMT threads) | 45.2 M | 36.8 M | 34.3 M | 0.35 |
+
+- Scaling is near-linear to 8 threads (efficiency 0.92–0.96) and reaches a ~30× speedup on the 40
+  physical cores. Crossing to socket 1 (32, 40 threads) keeps efficiency at ~0.77: no extra NUMA
+  penalty is visible, as expected for a read-only shared policy.
+- **SMT does not help**: 60 and 80 threads are 1–6% *below* 40 threads, and p50 latency rises from
+  ~1.1 µs to ~2.5 µs at 80 threads (p99.9 up to 13.6 µs). Size deployments by physical cores.
+- Single-thread p50 is 720–944 ns; peak RSS stays at 2.0–5.4 MiB across all thread counts.
+- One outlier: small policy, 32 threads, repetition 3 ran at 28.0 M/s against 38.6–39.6 M/s for the
+  others, with every thread uniformly slower (node-wide slowdown, e.g. frequency; governor not
+  controllable). The registered median (38.8 M/s) is reported; the wide interval is kept visible.
+
+Full tables with intervals and p50/p99/p99.9 per size: [`benchmarks/results/hpc-scale-2026-12-14/summary.md`](../benchmarks/results/hpc-scale-2026-12-14/summary.md).
+
+### 8.2.2 Service (sidecar, requests/s, median)
+
+| Mode | c=1 | c=2 | c=8 | c=64 | p50 at c=1 | p50 at c=64 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| library engine, no cache | 1,618 | 1,679 | 1,398 | 1,351 | 0.62 ms | 40.7 ms |
+| yogc subprocess, no cache | 1,031 | 1,748 | 1,300 | 1,270 | 0.98 ms | 50.6 ms |
+| library engine, cache on | 1,755 | 1,838 | 1,464 | 1,482 | 0.55 ms | 31.6 ms |
+| pre-fix (no TCP_NODELAY) | 24 | 48 | 191 | 1,328 | 42.0 ms | 46.0 ms |
+
+- The single sidecar process **saturates at ~1.3–1.8 k requests/s regardless of concurrency**;
+  added clients only queue (p99 up to 157–168 ms at 64 connections). The bottleneck is the
+  Python HTTP server process, not the engine: in process, the same node decides ~39 M/s.
+- The engine matters only at one connection (library 1,618 vs `yogc` 1,031 requests/s, 0.62 vs
+  0.98 ms p50); from two connections on both sit at the same ceiling (within ~8%). The decision
+  cache changes throughput by −10% to +10% depending on concurrency: the server dominates.
+- **Bug found and fixed while preparing this study** (`431e04f`): the sidecar's keep-alive replies
+  waited for the client's delayed ACK (Nagle), a fixed ~42 ms per request (24 requests/s per
+  connection). The pre-fix row reproduces it; with `TCP_NODELAY` the same server answers in 0.62 ms
+  at one connection (~67× throughput).
+
+### 8.2.3 What this supports
+
+Supported, on this node: in-process throughput scales to ~30× on 40 physical cores and reaches
+35–48 M decisions/s; SMT adds nothing; memory stays under 6 MiB; one sidecar process is limited to
+~1.8 k requests/s and should be scaled out by process, not by connections.
+Not supported: anything about other CPUs, clusters, multi-node deployments or real networks; any
+cross-engine claim at many cores (only YOG was swept; the cross-engine comparison in
+[`hpc-2026-12-11`](../benchmarks/results/hpc-2026-12-11/) is single-core on the same node).
+
 ## 9. Threats to validity
 
-- Measurements cover one Windows 11 desktop and one Linux GitHub-hosted runner.
+- Measurements cover one Windows 11 desktop, one Linux GitHub-hosted runner and
+  one 2-socket Xeon lab workstation (A3-2, section 8.2; shared, not exclusive).
   CPU pinning controls affinity, not background load. The Linux artifacts are
   committed under `benchmarks/results/linux/` and are not substituted for the
   Windows results.
@@ -369,7 +448,8 @@ host-specific measurements, not a general performance claim.
 - Bootstrap intervals cover sampling noise only, not machine, OS, compiler or
   translation bias.
 - RSS is an OS working-set reading, not a heap profile; peak RSS for OPA/Cedar
-  child processes and concurrent throughput are not measured.
+  child processes is not measured. Concurrent throughput is measured for YOG only
+  (section 8.2), not for the competing engines.
 - No long-running soak test; no adversarial memory-pressure experiment yet.
 
 ## 10. What the evidence supports
@@ -406,7 +486,8 @@ Not supported:
 4. Reduce symbol-table and cycle-detection cost in the compiler; re-measure the
    large-corpus load loss against OPA.
 5. Vary clause order to quantify the cost of a deny/allow scan.
-6. Add concurrent-load throughput and peak RSS.
+6. ~~Add concurrent-load throughput and peak RSS.~~ Done for YOG on one node
+   (section 8.2); the competing engines are not swept.
 7. Add an adversarial memory-ceiling experiment near the caps.
 8. Increase the request population for timing, not only for agreement.
 

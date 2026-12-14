@@ -1,0 +1,300 @@
+admin	u0000	can_access	r0397	ALLOW
+admin	u0000	can_access	r0502	ALLOW
+admin	u0000	can_access	r0140	ALLOW
+admin	u0000	can_access	r0809	ALLOW
+admin	u0000	can_access	r0651	ALLOW
+admin	u0000	can_access	r0999	ALLOW
+admin	u0000	can_access	r0809	ALLOW
+admin	u0000	can_access	r0084	ALLOW
+admin	u0000	can_access	r0953	ALLOW
+admin	u0000	can_access	r0863	ALLOW
+admin	u0000	can_access	r0924	ALLOW
+admin	u0000	can_access	r0193	ALLOW
+admin	u0000	can_access	r0262	ALLOW
+admin	u0000	can_access	r0558	ALLOW
+admin	u0000	can_access	r0940	ALLOW
+admin	u0000	can_access	r0898	ALLOW
+admin	u0000	can_access	r0134	ALLOW
+admin	u0000	can_access	r0327	ALLOW
+admin	u0000	can_access	r0726	ALLOW
+admin	u0000	can_access	r0948	ALLOW
+admin	u0000	can_access	r0519	ALLOW
+admin	u0000	can_access	r0787	ALLOW
+admin	u0000	can_access	r0007	ALLOW
+admin	u0000	can_access	r0533	ALLOW
+admin	u0000	can_access	r0659	ALLOW
+admin	u0000	can_access	r0870	ALLOW
+admin	u0000	can_access	r0429	ALLOW
+admin	u0000	can_access	r0561	ALLOW
+admin	u0000	can_access	r0788	ALLOW
+admin	u0000	can_access	r0708	ALLOW
+admin	u0000	can_access	r0646	ALLOW
+admin	u0000	can_access	r0821	ALLOW
+admin	u0000	can_access	r0445	ALLOW
+admin	u0000	can_access	r0505	ALLOW
+admin	u0000	can_access	r0817	ALLOW
+admin	u0000	can_access	r0923	ALLOW
+admin	u0000	can_access	r0318	ALLOW
+admin	u0000	can_access	r0596	ALLOW
+admin	u0000	can_access	r0310	ALLOW
+admin	u0000	can_access	r0952	ALLOW
+admin	u0000	can_access	r0146	ALLOW
+admin	u0000	can_access	r0663	ALLOW
+admin	u0000	can_access	r0975	ALLOW
+admin	u0000	can_access	r0924	ALLOW
+admin	u0000	can_access	r0261	ALLOW
+admin	u0000	can_access	r0682	ALLOW
+admin	u0000	can_access	r0470	ALLOW
+admin	u0000	can_access	r0920	ALLOW
+admin	u0000	can_access	r0047	ALLOW
+admin	u0000	can_access	r0774	ALLOW
+team join	u0657	can_access	r0057	ALLOW
+team join	u1117	can_access	r0317	ALLOW
+team join	u1708	can_access	r0608	ALLOW
+team join	u1427	can_access	r0527	ALLOW
+team join	u0890	can_access	r0590	ALLOW
+team join	u1458	can_access	r0658	ALLOW
+team join	u1286	can_access	r0386	ALLOW
+team join	u1478	can_access	r0878	ALLOW
+team join	u1161	can_access	r0461	ALLOW
+team join	u0198	can_access	r0298	ALLOW
+team join	u1285	can_access	r0585	ALLOW
+team join	u1352	can_access	r0952	ALLOW
+team join	u1803	can_access	r0003	ALLOW
+team join	u0173	can_access	r0873	ALLOW
+team join	u0997	can_access	r0397	ALLOW
+team join	u1733	can_access	r0333	ALLOW
+team join	u1631	can_access	r0831	ALLOW
+team join	u0939	can_access	r0939	ALLOW
+team join	u1084	can_access	r0984	ALLOW
+team join	u1762	can_access	r0962	ALLOW
+team join	u1972	can_access	r0972	ALLOW
+team join	u1169	can_access	r0469	ALLOW
+team join	u1892	can_access	r0292	ALLOW
+team join	u0454	can_access	r0754	ALLOW
+team join	u0273	can_access	r0073	ALLOW
+team join	u0504	can_access	r0504	ALLOW
+team join	u0081	can_access	r0481	ALLOW
+team join	u0154	can_access	r0854	ALLOW
+team join	u1667	can_access	r0167	ALLOW
+team join	u0224	can_access	r0924	ALLOW
+team join	u0121	can_access	r0121	ALLOW
+team join	u0147	can_access	r0147	ALLOW
+team join	u0272	can_access	r0772	ALLOW
+team join	u0500	can_access	r0700	ALLOW
+team join	u0064	can_access	r0264	ALLOW
+team join	u0626	can_access	r0526	ALLOW
+team join	u1056	can_access	r0356	ALLOW
+team join	u1446	can_access	r0146	ALLOW
+team join	u1439	can_access	r0739	ALLOW
+team join	u0697	can_access	r0397	ALLOW
+team join	u0464	can_access	r0264	ALLOW
+team join	u0433	can_access	r0833	ALLOW
+team join	u1264	can_access	r0364	ALLOW
+team join	u0130	can_access	r0830	ALLOW
+team join	u0984	can_access	r0684	ALLOW
+team join	u1574	can_access	r0574	ALLOW
+team join	u1036	can_access	r0936	ALLOW
+team join	u1879	can_access	r0379	ALLOW
+team join	u1903	can_access	r0503	ALLOW
+team join	u0510	can_access	r0510	ALLOW
+manager public	u1099	can_access	r0242	ALLOW
+manager public	u0984	can_access	r0125	ALLOW
+manager public	u0690	can_access	r0719	ALLOW
+manager public	u0778	can_access	r0169	ALLOW
+manager public	u1115	can_access	r0381	ALLOW
+manager public	u1085	can_access	r0630	ALLOW
+manager public	u0219	can_access	r0103	ALLOW
+manager public	u1513	can_access	r0151	ALLOW
+manager public	u0771	can_access	r0235	ALLOW
+manager public	u1221	can_access	r0265	ALLOW
+manager public	u1051	can_access	r0385	ALLOW
+manager public	u0792	can_access	r0921	ALLOW
+manager public	u1587	can_access	r0393	ALLOW
+manager public	u1215	can_access	r0998	ALLOW
+manager public	u0768	can_access	r0275	ALLOW
+manager public	u1215	can_access	r0017	ALLOW
+manager public	u1152	can_access	r0727	ALLOW
+manager public	u1804	can_access	r0243	ALLOW
+manager public	u0618	can_access	r0819	ALLOW
+manager public	u0288	can_access	r0314	ALLOW
+manager public	u1513	can_access	r0730	ALLOW
+manager public	u1654	can_access	r0966	ALLOW
+manager public	u1642	can_access	r0690	ALLOW
+manager public	u0221	can_access	r0943	ALLOW
+manager public	u1966	can_access	r0101	ALLOW
+manager public	u1654	can_access	r0923	ALLOW
+manager public	u0132	can_access	r0806	ALLOW
+manager public	u0489	can_access	r0175	ALLOW
+manager public	u1111	can_access	r0786	ALLOW
+manager public	u1577	can_access	r0305	ALLOW
+manager public	u1387	can_access	r0103	ALLOW
+manager public	u0346	can_access	r0326	ALLOW
+manager public	u1577	can_access	r0472	ALLOW
+manager public	u1063	can_access	r0331	ALLOW
+manager public	u1688	can_access	r0718	ALLOW
+manager public	u0963	can_access	r0595	ALLOW
+manager public	u0614	can_access	r0235	ALLOW
+manager public	u1871	can_access	r0328	ALLOW
+manager public	u1386	can_access	r0588	ALLOW
+manager public	u1365	can_access	r0975	ALLOW
+manager public	u1684	can_access	r0903	ALLOW
+manager public	u0110	can_access	r0882	ALLOW
+manager public	u1085	can_access	r0254	ALLOW
+manager public	u1774	can_access	r0472	ALLOW
+manager public	u1620	can_access	r0011	ALLOW
+manager public	u1316	can_access	r0374	ALLOW
+manager public	u1178	can_access	r0531	ALLOW
+manager public	u1841	can_access	r0245	ALLOW
+manager public	u0508	can_access	r0511	ALLOW
+manager public	u1536	can_access	r0875	ALLOW
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0002	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+unmapped deny	u0001	can_access	r_denied	DENY
+clearance boundary	u1680	can_access	r_secret	DENY
+clearance boundary	u0725	can_access	r0001	DENY
+clearance boundary	u1837	can_access	r_denied	DENY
+clearance boundary	u0802	can_access	r0000	DENY
+clearance boundary	u0313	can_access	r_secret	DENY
+clearance boundary	u1654	can_access	r0000	DENY
+clearance boundary	u1922	can_access	r0000	DENY
+clearance boundary	u1132	can_access	r_denied	DENY
+clearance boundary	u0649	can_access	r0000	DENY
+clearance boundary	u0565	can_access	r0000	DENY
+clearance boundary	u1210	can_access	r0001	DENY
+clearance boundary	u1443	can_access	r0000	DENY
+clearance boundary	u1045	can_access	r_denied	DENY
+clearance boundary	u1507	can_access	r0000	DENY
+clearance boundary	u0550	can_access	r_denied	DENY
+clearance boundary	u1719	can_access	r0000	DENY
+clearance boundary	u0825	can_access	r_secret	DENY
+clearance boundary	u1946	can_access	r_secret	DENY
+clearance boundary	u0787	can_access	r0001	DENY
+clearance boundary	u1811	can_access	r_denied	DENY
+clearance boundary	u0077	can_access	r_denied	DENY
+clearance boundary	u1727	can_access	r0000	DENY
+clearance boundary	u1988	can_access	r0000	DENY
+clearance boundary	u1344	can_access	r_secret	DENY
+clearance boundary	u1960	can_access	r_denied	DENY
+clearance boundary	u0975	can_access	r_secret	DENY
+clearance boundary	u1573	can_access	r0000	DENY
+clearance boundary	u0416	can_access	r_secret	DENY
+clearance boundary	u0338	can_access	r_denied	DENY
+clearance boundary	u1576	can_access	r0000	DENY
+clearance boundary	u0857	can_access	r0000	DENY
+clearance boundary	u0279	can_access	r_denied	DENY
+clearance boundary	u0558	can_access	r_denied	DENY
+clearance boundary	u0145	can_access	r0000	DENY
+clearance boundary	u1029	can_access	r_denied	DENY
+clearance boundary	u0023	can_access	r0000	DENY
+clearance boundary	u1207	can_access	r_secret	DENY
+clearance boundary	u1832	can_access	r_secret	DENY
+clearance boundary	u0736	can_access	r_secret	DENY
+clearance boundary	u0967	can_access	r0000	DENY
+clearance boundary	u1388	can_access	r0001	DENY
+clearance boundary	u0202	can_access	r_secret	DENY
+clearance boundary	u0653	can_access	r0001	DENY
+clearance boundary	u1404	can_access	r0001	DENY
+clearance boundary	u0795	can_access	r0000	DENY
+clearance boundary	u0767	can_access	r_secret	DENY
+clearance boundary	u1785	can_access	r_denied	DENY
+clearance boundary	u0100	can_access	r0001	DENY
+clearance boundary	u0043	can_access	r_denied	DENY
+clearance boundary	u1427	can_access	r0001	DENY
+random	u0776	can_access	r0831	DENY
+random	u0614	can_access	r0405	DENY
+random	u1601	can_access	r0552	DENY
+random	u0852	can_access	r0546	DENY
+random	u0573	can_access	r0638	DENY
+random	u0238	can_access	r0092	DENY
+random	u1217	can_access	r0845	DENY
+random	u1904	can_access	r0737	DENY
+random	u0298	can_access	r0596	DENY
+random	u0390	can_access	r0030	DENY
+random	u1508	can_access	r0013	DENY
+random	u1578	can_access	r0549	DENY
+random	u1503	can_access	r0167	DENY
+random	u0644	can_access	r0335	DENY
+random	u1864	can_access	r0507	DENY
+random	u0575	can_access	r0210	ALLOW
+random	u0955	can_access	r0261	DENY
+random	u1859	can_access	r0134	DENY
+random	u0370	can_access	r0789	DENY
+random	u0262	can_access	r0741	DENY
+random	u0532	can_access	r0522	DENY
+random	u0376	can_access	r0023	DENY
+random	u1018	can_access	r0921	ALLOW
+random	u0770	can_access	r0933	DENY
+random	u1173	can_access	r0957	DENY
+random	u0572	can_access	r0662	DENY
+random	u0671	can_access	r0936	DENY
+random	u1714	can_access	r0474	DENY
+random	u0399	can_access	r0393	ALLOW
+random	u0826	can_access	r0829	DENY
+random	u1219	can_access	r0154	DENY
+random	u1938	can_access	r0681	DENY
+random	u1747	can_access	r0125	DENY
+random	u1861	can_access	r0016	DENY
+random	u1848	can_access	r0157	DENY
+random	u0251	can_access	r0661	DENY
+random	u0008	can_access	r0769	DENY
+random	u1999	can_access	r0017	DENY
+random	u0730	can_access	r0486	DENY
+random	u0494	can_access	r0831	DENY
+random	u1856	can_access	r0321	DENY
+random	u0957	can_access	r0114	DENY
+random	u0603	can_access	r0255	DENY
+random	u0215	can_access	r0908	DENY
+random	u1064	can_access	r0043	DENY
+random	u1629	can_access	r0199	DENY
+random	u0885	can_access	r0816	DENY
+random	u0753	can_access	r0433	DENY
+random	u1456	can_access	r0783	DENY
+random	u0173	can_access	r0139	DENY
