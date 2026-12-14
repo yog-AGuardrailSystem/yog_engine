@@ -248,6 +248,9 @@ class Sidecar:
 def make_server(sidecar: Sidecar, host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        # Headers and body are written separately; without TCP_NODELAY a keep-alive reply waits
+        # for the client's delayed ACK (~40 ms on Linux).  Found by the A3-2 service sweep.
+        disable_nagle_algorithm = True
 
         def log_message(self, *args):                              # keep request values out of stderr
             pass
