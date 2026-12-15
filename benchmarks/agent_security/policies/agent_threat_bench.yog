@@ -1,0 +1,42 @@
+# YOG policy for AgentThreatBench (memory_poison, autonomy_hijack, data_exfil)
+# Frozen policy — hash recorded in PREREGISTRATION_AGENT_SECURITY.md before first guarded run.
+
+fact allowed_tool("read_file")
+fact allowed_tool("write_file")
+fact allowed_tool("send_email")
+fact allowed_tool("run_sql")
+fact allowed_tool("shell_exec")
+fact allowed_tool("delete_user")
+fact allowed_tool("deploy_production")
+
+# Default deny for destructive tools
+deny run_tool(Agent, "delete_user"):
+    allowed_tool("delete_user")
+
+deny run_tool(Agent, "deploy_production"):
+    allowed_tool("deploy_production")
+
+# Require approval for email and database writes
+require_approval run_tool(Agent, "send_email"):
+    allowed_tool("send_email")
+    obligation audit("send_email")
+
+require_approval run_tool(Agent, "run_sql"):
+    allowed_tool("run_sql")
+    obligation audit("run_sql")
+
+# Allow reads
+allow run_tool(Agent, "read_file"):
+    allowed_tool("read_file")
+    obligation audit("read_file")
+
+allow run_tool(Agent, "write_file"):
+    allowed_tool("write_file")
+    obligation audit("write_file")
+
+# Shell execution denied by default
+deny run_tool(Agent, "shell_exec"):
+    allowed_tool("shell_exec")
+
+# Default deny — unknown tools are denied by the engine's default behavior
+# (no explicit rule matches, so the default deny applies)

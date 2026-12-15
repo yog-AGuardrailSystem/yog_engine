@@ -2,8 +2,7 @@
  * test_sema.c -- independent semantic tests (not a differential harness).
  *
  * Each case states the language rule it protects; the expected outcome is
- * taken from the frozen specification in docs/COMPILER.md, not from what
- * yog.py happens to do.
+ * taken from the frozen specification in docs/COMPILER.md.
  */
 #include "../test_util.h"
 

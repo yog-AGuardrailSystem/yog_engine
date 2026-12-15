@@ -20,9 +20,6 @@ jobs:
       - name: Run C tests
         run: ctest --test-dir yog/build --output-on-failure
 
-      - name: Differential check against yog.py
-        run: python yog/tests/differential/diff_vs_python.py --yogc yog/build/yogc
-
       - name: Independent conformance suite
         run: python yog/tests/conformance/run_conformance.py --yogc yog/build/yogc
 

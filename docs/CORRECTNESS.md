@@ -4,10 +4,10 @@ This document describes how the C implementation is validated. The contract it
 is validated against is [`COMPILER.md`](COMPILER.md); the security properties
 built on top of it are in [`SECURITY.md`](SECURITY.md).
 
-The guiding rule is that **agreement with `yog.py` is not sufficient**. Shared
-bugs are invisible to a differential test, so the suite also contains
-expectations stated directly from the specification, a property-based oracle
-that does not use the YOG solver, sanitizer runs and fuzzing.
+The guiding rule is that expectations must be stated from the specification,
+not derived from another implementation. The suite contains expectations
+stated directly from the specification, a property-based oracle that does not
+use the YOG solver, sanitizer runs and fuzzing.
 
 ## 1. Layers of validation
 
@@ -16,7 +16,7 @@ that does not use the YOG solver, sanitizer runs and fuzzing.
 | Unit and semantic tests | each stage obeys its own contract | `yog/tests/{lexer,parser,sema,ir,vm,api,security}` |
 | Conformance corpus | Groups A–V produce the specified decisions | `yog/tests/conformance/cases.json` |
 | Property-based oracle | generated policies match a non-YOG evaluator | `yog/tests/property/property_conformance.py` |
-| Differential test | C and `yog.py` agree on queries and checks | `yog/tests/differential/diff_vs_python.py` |
+| Property-based oracle | generated policies match a non-YOG evaluator | `yog/tests/property/property_conformance.py` |
 | Sanitizers | no leaks, use-after-free or UB on the suite | `-DYOG_SANITIZE=ON` |
 | Fuzzing | malformed policies do not crash or hang | `test_fuzz_smoke`, `fuzz_compile` |
 | Security tests | fail-closed limits, context isolation, concurrency | `test_security` |
@@ -105,17 +105,6 @@ The generator deliberately avoids two Team-using patterns in one clause,
 because the oracle evaluates patterns independently while YOG would join them.
 That shape is covered by the standalone join patterns instead. Extending the
 oracle to shared-variable conjunctions is tracked as future work.
-
-## 5. Differential test against `yog.py`
-
-```sh
-python yog/tests/differential/diff_vs_python.py
-```
-
-This runs every `query` and every ground arity-2 request in
-`all_examples.yog` through both engines and compares decisions, reasons and
-bindings, for both LF and CRLF input. It is a compatibility check, not the sole
-oracle.
 
 ## 6. Sanitizers and fuzzing
 

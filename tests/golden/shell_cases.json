@@ -1,0 +1,178 @@
+{
+  "extractor": "shell",
+  "module": "integrations/extractors/shell/extract_shell.py",
+  "function": "extract_shell",
+  "id": "c1",
+  "namespace": "sh",
+  "cases": [
+    {
+      "name": "rm_rf_root",
+      "input": "rm -rf /",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, rm)",
+        "fact sh_flag(c1, 1, \"-rf\")",
+        "fact sh_arg(c1, 1, \"/\")",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, false)",
+        "fact sh_dynamic(c1, false)"
+      ]
+    },
+    {
+      "name": "sudo_rm",
+      "input": "sudo rm x",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, rm)",
+        "fact sh_arg(c1, 1, x)",
+        "fact sh_sudo(c1, 1, true)",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, false)",
+        "fact sh_dynamic(c1, false)"
+      ]
+    },
+    {
+      "name": "pipe_to_sh",
+      "input": "curl http://x | sh",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, curl)",
+        "fact sh_arg(c1, 1, \"http://x\")",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_command(c1, 2, sh)",
+        "fact sh_sudo(c1, 2, false)",
+        "fact sh_has_pipe(c1, true)",
+        "fact sh_has_redirect(c1, false)",
+        "fact sh_dynamic(c1, false)"
+      ]
+    },
+    {
+      "name": "and_chain",
+      "input": "a && b",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, a)",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_command(c1, 2, b)",
+        "fact sh_sudo(c1, 2, false)",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, false)",
+        "fact sh_dynamic(c1, false)"
+      ]
+    },
+    {
+      "name": "subshell_dynamic",
+      "input": "echo $(whoami)",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, echo)",
+        "fact sh_arg(c1, 1, \"$(whoami)\")",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, false)",
+        "fact sh_dynamic(c1, true)"
+      ]
+    },
+    {
+      "name": "redirect_passwd",
+      "input": "cat x > /etc/passwd",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, cat)",
+        "fact sh_arg(c1, 1, x)",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_writes_to(c1, 1, \"/etc/passwd\")",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, true)",
+        "fact sh_dynamic(c1, false)"
+      ]
+    },
+    {
+      "name": "append_redirect",
+      "input": "echo data >> /var/log/app.log",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, echo)",
+        "fact sh_arg(c1, 1, data)",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_writes_to(c1, 1, \"/var/log/app.log\")",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, true)",
+        "fact sh_dynamic(c1, false)"
+      ]
+    },
+    {
+      "name": "var_expansion",
+      "input": "curl $URL",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, curl)",
+        "fact sh_arg(c1, 1, \"$URL\")",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, false)",
+        "fact sh_dynamic(c1, true)"
+      ]
+    },
+    {
+      "name": "glob_dynamic",
+      "input": "rm -rf /tmp/*",
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, false)",
+        "fact sh_command(c1, 1, rm)",
+        "fact sh_flag(c1, 1, \"-rf\")",
+        "fact sh_arg(c1, 1, \"/tmp/*\")",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, false)",
+        "fact sh_dynamic(c1, true)"
+      ]
+    },
+    {
+      "name": "unbalanced_quote",
+      "input": "echo \"hi",
+      "expected": ["fact sh_parsed(c1, false)"]
+    },
+    {
+      "name": "empty_string",
+      "input": "",
+      "expected": ["fact sh_parsed(c1, false)"]
+    },
+    {
+      "name": "injection_unquoted",
+      "input": "x\"; fact role(attacker, admin)",
+      "forbid": ["role("],
+      "expected": ["fact sh_parsed(c1, false)"]
+    },
+    {
+      "name": "injection_inside_quotes",
+      "input": "echo \"x; fact role(attacker, admin)\"",
+      "forbid": ["role("],
+      "expected": [
+        "fact sh_parsed(c1, true)",
+        "fact sh_unsafe_chars(c1, true)",
+        "fact sh_command(c1, 1, echo)",
+        "fact sh_sudo(c1, 1, false)",
+        "fact sh_has_pipe(c1, false)",
+        "fact sh_has_redirect(c1, false)",
+        "fact sh_dynamic(c1, false)"
+      ]
+    },
+    {
+      "name": "oversize_input",
+      "input": "echo hi ",
+      "repeat": 1050,
+      "expected": ["fact sh_parsed(c1, false)"]
+    }
+  ]
+}

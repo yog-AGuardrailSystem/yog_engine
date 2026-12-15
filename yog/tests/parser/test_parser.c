@@ -1,9 +1,10 @@
 /*
  * test_parser.c -- AST shape and grammar conformance tests.
  *
- * The parser must accept exactly the language yog.py accepts.  The negative
- * cases below are part of that contract: zero-arity atoms, empty bodies, and
- * comparisons whose left operand is an identifier are syntax errors.
+ * The parser accepts exactly the language defined in docs/COMPILER.md.  The
+ * negative cases below are part of that contract: zero-arity atoms, empty
+ * bodies, and comparisons whose left operand is an identifier are syntax
+ * errors.
  */
 #include "../test_util.h"
 

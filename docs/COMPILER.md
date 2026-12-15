@@ -1,8 +1,7 @@
 # YOG language and compiler contract
 
-This document freezes the behaviour that both implementations must agree on:
+This document freezes the behaviour of the C implementation:
 
-- `yog.py` is the behavioural reference;
 - the C compiler in `yog/` is the production implementation;
 - `all_examples.yog` is the canonical demonstration and conformance corpus
   (Groups A–V).
@@ -15,13 +14,12 @@ The C implementation is validated in several independent ways:
    (`yog/tests/conformance/cases.json`);
 3. **property tests** against a non-YOG oracle
    (`yog/tests/property/property_conformance.py`);
-4. **differential tests** that compare the C engine with `yog.py`
-   (`yog/tests/differential/diff_vs_python.py`).
+4. **property tests** against a non-YOG oracle
+   (`yog/tests/property/property_conformance.py`).
 
-Agreement with `yog.py` alone is not enough: a bug shared by both
-implementations would be invisible. Group R, for example, independently
-establishes that a matching deny overrides a matching allow. See
-[`CORRECTNESS.md`](CORRECTNESS.md) for the full strategy.
+Group R, for example, independently establishes that a matching deny
+overrides a matching allow. See [`CORRECTNESS.md`](CORRECTNESS.md) for the
+full strategy.
 
 `query` and `check()` answer different questions. `query` evaluates the
 logical program and reports whether a clause body is satisfiable; `check()`

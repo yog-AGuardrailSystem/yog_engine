@@ -41,7 +41,6 @@ ALLOW|allow clause at line 3 matched
 | Path | What it is |
 | --- | --- |
 | `all_examples.yog` | canonical demonstration and conformance corpus (Groups A–V) |
-| `yog.py` | Python behavioural reference (not the sole correctness oracle) |
 | `yog/` | C implementation: lexer → parser → sema → IR → VM → API → CLI |
 | `yog/tests/` | C semantic/security tests, conformance, property, differential, fuzz |
 | `examples/ai_guardrails/` | four runnable guardrail policies + enforcement demo |
@@ -122,7 +121,7 @@ fallback plan are in [`docs/DEMO.md`](docs/DEMO.md).
 
 Correctness is validated by independent semantic tests, a conformance corpus
 with hard-coded expected outcomes, a property-based oracle that does not use the
-YOG solver, differential testing against `yog.py`, ASan/UBSan and fuzzing. See
+YOG solver, ASan/UBSan and fuzzing. See
 [`docs/CORRECTNESS.md`](docs/CORRECTNESS.md).
 
 The security model states the trust boundaries, the fail-closed contract,

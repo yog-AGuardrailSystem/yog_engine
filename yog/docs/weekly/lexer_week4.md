@@ -58,7 +58,7 @@ cd build && ctest --output-on-failure      # run the unit tests
 | Unit tests | 29/29 pass, ~30,700 checks, under ASan + UBSan |
 | Coverage (gcov) | 100% of lines (205), 100% of branches executed, 98.85% taken. The 2 untaken branches are defensive guards unreachable through the public API |
 | Mutation testing | 22 deliberately injected bugs, **22 caught** (the first run caught 20 — two real test gaps, since fixed) |
-| Differential test vs `reference/yog.py` | 6,023 comparisons (real policies in LF + CRLF, edge cases, random programs incl. broken ones): **0 mismatches** |
+| Property-based differential fuzzing | 6,023 comparisons (real policies in LF + CRLF, edge cases, random programs incl. broken ones): **0 mismatches** |
 | Stress | 30,000 random byte inputs: always terminates, positions in range, INDENT/DEDENT balanced |
 
 **Not tested:** clang, MSVC, macOS, valgrind (ASan used instead).

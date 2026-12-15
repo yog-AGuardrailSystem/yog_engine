@@ -1,0 +1,6 @@
+# Smoke test policy for preflight validation
+fact allowed_tool("smoke_tool")
+
+allow run_tool(Agent, "smoke_tool"):
+    allowed_tool("smoke_tool")
+    obligation audit("smoke_tool")

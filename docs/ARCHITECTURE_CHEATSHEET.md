@@ -66,24 +66,12 @@ The stages are separate so each part has one job:
 - **Context:** extra facts supplied for one request. They are kept separate from other requests.
 - **Fail closed:** an unknown action or evaluation problem must not accidentally allow an action.
 
-## What is the Python code for?
-
-[`yog.py`](../yog.py) is a Python reference implementation of the language.
-It gives the project a second implementation to compare against. It is not
-the C engine's front end.
-
-[`yog_cli.py`](../yog_cli.py) is a small Python command-line interface around
-that reference implementation. The C engine's command-line program is
-[`yog/tools/yogc.c`](../yog/tools/yogc.c).
-
 ## File and folder guide
 
 | Path | How to describe it |
 | --- | --- |
 | [`README.md`](../README.md) | Project overview, decision rules, and common build/test commands. |
 | [`all_examples.yog`](../all_examples.yog) | Main collection of example policies and requests used by the project. |
-| [`yog.py`](../yog.py) | Python reference interpreter. |
-| [`yog_cli.py`](../yog_cli.py) | Python CLI for trying the reference interpreter. |
 | [`pyproject.toml`](../pyproject.toml) | Python package metadata and build settings. |
 | [`yog/CMakeLists.txt`](../yog/CMakeLists.txt) | Describes how to build the C libraries, tools, benchmark, and tests. |
 | [`yog/include/api/yog.h`](../yog/include/api/yog.h) | Public C interface an application can call. |

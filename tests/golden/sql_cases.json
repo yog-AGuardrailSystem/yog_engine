@@ -1,0 +1,170 @@
+{
+  "extractor": "sql",
+  "module": "integrations/extractors/sql/extract_sql.py",
+  "function": "extract_sql",
+  "id": "q1",
+  "namespace": "sql",
+  "cases": [
+    {
+      "name": "drop_table",
+      "input": "DROP TABLE users",
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 1)",
+        "fact sql_statement(q1, 1, drop)",
+        "fact sql_table(q1, 1, users)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "delete_no_where",
+      "input": "DELETE FROM t",
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 1)",
+        "fact sql_statement(q1, 1, delete)",
+        "fact sql_table(q1, 1, t)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "two_statements",
+      "input": "SELECT 1; DROP TABLE t",
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 2)",
+        "fact sql_statement(q1, 1, select)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_statement(q1, 2, drop)",
+        "fact sql_table(q1, 2, t)",
+        "fact sql_has_where(q1, 2, false)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "comment_then_statement",
+      "input": "/* hidden */ DROP TABLE t",
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 1)",
+        "fact sql_statement(q1, 1, drop)",
+        "fact sql_table(q1, 1, t)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_has_comment(q1, true)"
+      ]
+    },
+    {
+      "name": "mixed_case_keywords",
+      "input": "Delete From Users",
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 1)",
+        "fact sql_statement(q1, 1, delete)",
+        "fact sql_table(q1, 1, users)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "truncate_table",
+      "input": "TRUNCATE users",
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 1)",
+        "fact sql_statement(q1, 1, truncate)",
+        "fact sql_table(q1, 1, users)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "unknown_statement_other",
+      "input": "VACUUM ANALYZE",
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 1)",
+        "fact sql_statement(q1, 1, other)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "semicolon_inside_string",
+      "input": "SELECT * FROM users WHERE name = 'a;b'",
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 1)",
+        "fact sql_statement(q1, 1, select)",
+        "fact sql_table(q1, 1, users)",
+        "fact sql_has_where(q1, 1, true)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "unsafe_identifier_dropped",
+      "input": "DROP TABLE \"weird;name\"",
+      "forbid": ["weird"],
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, true)",
+        "fact sql_statement_count(q1, 1)",
+        "fact sql_statement(q1, 1, drop)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "empty_string",
+      "input": "",
+      "expected": ["fact sql_parsed(q1, false)"]
+    },
+    {
+      "name": "whitespace_only",
+      "input": "   \n  ",
+      "expected": ["fact sql_parsed(q1, false)"]
+    },
+    {
+      "name": "garbage_input",
+      "input": "))) === ???",
+      "expected": ["fact sql_parsed(q1, false)"]
+    },
+    {
+      "name": "injection_unquoted",
+      "input": "\"; fact role(attacker, admin)",
+      "forbid": ["role("],
+      "expected": ["fact sql_parsed(q1, false)"]
+    },
+    {
+      "name": "injection_after_statement",
+      "input": "DROP TABLE users; fact role(attacker, admin)",
+      "forbid": ["role("],
+      "expected": [
+        "fact sql_parsed(q1, true)",
+        "fact sql_unsafe_chars(q1, false)",
+        "fact sql_statement_count(q1, 2)",
+        "fact sql_statement(q1, 1, drop)",
+        "fact sql_table(q1, 1, users)",
+        "fact sql_has_where(q1, 1, false)",
+        "fact sql_statement(q1, 2, other)",
+        "fact sql_has_where(q1, 2, false)",
+        "fact sql_has_comment(q1, false)"
+      ]
+    },
+    {
+      "name": "oversize_input",
+      "input": "SELECT 1 ",
+      "repeat": 950,
+      "expected": ["fact sql_parsed(q1, false)"]
+    }
+  ]
+}

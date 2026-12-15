@@ -168,7 +168,7 @@ allow can_transfer(User, Account):
     Amt <= Limit
 
 # amount is per-request context — this is why check() supports
-# injecting extra facts just for one query (see yog.py: `context=`)
+# injecting extra facts just for one query via the `context` parameter
 # NOTE: this one can't use `query` like the others above, because
 # the amount being transferred isn't known until request time.
 # Verify with check() + injected context instead:

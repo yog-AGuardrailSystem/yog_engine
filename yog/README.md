@@ -5,8 +5,7 @@ turns a `.yog` policy into a validated clause-table IR and evaluates
 authorization requests against it.
 
 The language contract is frozen in [`../docs/COMPILER.md`](../docs/COMPILER.md).
-`../yog.py` remains the behavioural reference; the C engine is validated both
-against it and by independent semantic tests.
+The C engine is validated by independent semantic tests.
 
 ## Pipeline
 
@@ -75,16 +74,6 @@ ctest --test-dir yog/build --output-on-failure
 | `test_security` | step/depth limits, fail-closed errors, context isolation, concurrency |
 | `test_fuzz_smoke` | deterministic malformed-input robustness |
 
-### Differential tests against the Python reference
-
-```sh
-python yog/tests/differential/diff_vs_python.py
-```
-
-This runs every query and every ground decision request in `all_examples.yog`
-through both engines and compares the decision, reason and bindings. It is
-also run by CI.
-
 ### Independent conformance and property tests
 
 ```sh
@@ -93,7 +82,8 @@ python yog/tests/property/property_conformance.py
 ```
 
 The conformance suite states the expected result for every Group A–V request
-and every compile error directly in `cases.json`, independently of `yog.py`.
+and every compile error directly in `cases.json`, independently of any
+reference implementation.
 The property suite generates acyclic policies and compares the engine with a
 plain-Python oracle that does not use the YOG solver. See
 [`../docs/CORRECTNESS.md`](../docs/CORRECTNESS.md).
