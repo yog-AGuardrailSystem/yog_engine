@@ -1,0 +1,81 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2297143853
+INFO: Loaded 1 modules   (1411 inline 8-bit counters): 1411 [0x5d87dd8a3d98, 0x5d87dd8a431b), 
+INFO: Loaded 1 PC tables (1411 PCs): 1411 [0x5d87dd8a4320,0x5d87dd8a9b50), 
+INFO:       37 files found in corpus
+INFO: seed corpus: files: 37 min: 3b max: 6b total: 152b rss: 32Mb
+#38	INITED cov: 146 ft: 234 corp: 33/132b exec/s: 0 rss: 34Mb
+#55	NEW    cov: 146 ft: 237 corp: 34/138b lim: 6 exec/s: 0 rss: 35Mb L: 6/6 MS: 2 InsertByte-CopyPart-
+#58	NEW    cov: 147 ft: 238 corp: 35/140b lim: 6 exec/s: 0 rss: 35Mb L: 2/6 MS: 3 ChangeByte-ChangeByte-EraseBytes-
+#59	NEW    cov: 147 ft: 239 corp: 36/146b lim: 6 exec/s: 0 rss: 35Mb L: 6/6 MS: 1 CopyPart-
+#103	REDUCE cov: 147 ft: 239 corp: 36/145b lim: 6 exec/s: 0 rss: 36Mb L: 3/6 MS: 4 ChangeBit-CMP-EraseBytes-EraseBytes- DE: "\000\000"-
+#105	REDUCE cov: 147 ft: 239 corp: 36/144b lim: 6 exec/s: 0 rss: 36Mb L: 1/6 MS: 2 ShuffleBytes-EraseBytes-
+#170	NEW    cov: 148 ft: 240 corp: 37/149b lim: 6 exec/s: 0 rss: 36Mb L: 5/6 MS: 5 ChangeByte-EraseBytes-ChangeBit-CopyPart-CopyPart-
+#193	NEW    cov: 150 ft: 243 corp: 38/154b lim: 6 exec/s: 0 rss: 37Mb L: 5/6 MS: 3 PersAutoDict-CrossOver-CMP- DE: "\000\000"-"cidr"-
+#246	NEW    cov: 155 ft: 252 corp: 39/157b lim: 6 exec/s: 0 rss: 38Mb L: 3/6 MS: 3 CrossOver-ShuffleBytes-ChangeByte-
+#272	NEW    cov: 159 ft: 256 corp: 40/161b lim: 6 exec/s: 0 rss: 38Mb L: 4/6 MS: 1 ChangeBit-
+#323	NEW    cov: 159 ft: 258 corp: 41/166b lim: 6 exec/s: 0 rss: 38Mb L: 5/6 MS: 1 CrossOver-
+#429	NEW    cov: 159 ft: 259 corp: 42/172b lim: 6 exec/s: 0 rss: 38Mb L: 6/6 MS: 1 InsertByte-
+#455	NEW    cov: 165 ft: 265 corp: 43/178b lim: 6 exec/s: 0 rss: 39Mb L: 6/6 MS: 1 ChangeByte-
+#620	NEW    cov: 166 ft: 266 corp: 44/183b lim: 6 exec/s: 0 rss: 40Mb L: 5/6 MS: 5 EraseBytes-CopyPart-InsertRepeatedBytes-ChangeBit-ShuffleBytes-
+#626	NEW    cov: 167 ft: 270 corp: 45/189b lim: 6 exec/s: 0 rss: 40Mb L: 6/6 MS: 1 CMP- DE: "/\000"-
+#723	NEW    cov: 168 ft: 271 corp: 46/192b lim: 6 exec/s: 0 rss: 41Mb L: 3/6 MS: 2 ChangeBit-ShuffleBytes-
+#726	NEW    cov: 169 ft: 272 corp: 47/197b lim: 6 exec/s: 0 rss: 41Mb L: 5/6 MS: 3 ChangeBit-CopyPart-CrossOver-
+#762	NEW    cov: 169 ft: 277 corp: 48/203b lim: 6 exec/s: 0 rss: 41Mb L: 6/6 MS: 1 CopyPart-
+#779	NEW    cov: 170 ft: 278 corp: 49/208b lim: 6 exec/s: 0 rss: 41Mb L: 5/6 MS: 2 ChangeASCIIInt-InsertByte-
+#887	NEW    cov: 171 ft: 284 corp: 50/212b lim: 6 exec/s: 0 rss: 42Mb L: 4/6 MS: 3 ChangeByte-ChangeASCIIInt-EraseBytes-
+#939	NEW    cov: 171 ft: 291 corp: 51/218b lim: 6 exec/s: 0 rss: 43Mb L: 6/6 MS: 2 InsertByte-CopyPart-
+#1038	NEW    cov: 172 ft: 292 corp: 52/222b lim: 6 exec/s: 0 rss: 44Mb L: 4/6 MS: 4 ShuffleBytes-PersAutoDict-EraseBytes-InsertByte- DE: "/\000"-
+#1122	NEW    cov: 172 ft: 294 corp: 53/228b lim: 6 exec/s: 0 rss: 45Mb L: 6/6 MS: 4 ChangeBinInt-InsertByte-ChangeByte-InsertByte-
+#1243	NEW    cov: 173 ft: 295 corp: 54/234b lim: 6 exec/s: 0 rss: 46Mb L: 6/6 MS: 1 CrossOver-
+#1369	REDUCE cov: 173 ft: 295 corp: 54/233b lim: 6 exec/s: 0 rss: 47Mb L: 5/6 MS: 1 EraseBytes-
+#1382	NEW    cov: 173 ft: 296 corp: 55/238b lim: 6 exec/s: 0 rss: 47Mb L: 5/6 MS: 3 ChangeByte-CrossOver-CopyPart-
+#1384	NEW    cov: 177 ft: 300 corp: 56/244b lim: 6 exec/s: 0 rss: 47Mb L: 6/6 MS: 2 ChangeBinInt-PersAutoDict- DE: "/\000"-
+#1386	NEW    cov: 177 ft: 301 corp: 57/250b lim: 6 exec/s: 0 rss: 47Mb L: 6/6 MS: 2 ChangeBinInt-ChangeBinInt-
+#1541	NEW    cov: 177 ft: 302 corp: 58/256b lim: 6 exec/s: 0 rss: 48Mb L: 6/6 MS: 5 PersAutoDict-CopyPart-ChangeBit-CMP-CopyPart- DE: "/\000"-"cidr"-
+#1563	NEW    cov: 177 ft: 303 corp: 59/260b lim: 6 exec/s: 0 rss: 49Mb L: 4/6 MS: 2 ShuffleBytes-EraseBytes-
+#1650	NEW    cov: 179 ft: 309 corp: 60/263b lim: 6 exec/s: 0 rss: 50Mb L: 3/6 MS: 2 ChangeBit-EraseBytes-
+#1701	REDUCE cov: 179 ft: 309 corp: 60/262b lim: 6 exec/s: 0 rss: 50Mb L: 5/6 MS: 1 EraseBytes-
+#1743	REDUCE cov: 179 ft: 309 corp: 60/261b lim: 6 exec/s: 0 rss: 50Mb L: 5/6 MS: 2 ChangeByte-EraseBytes-
+#1770	NEW    cov: 181 ft: 311 corp: 61/265b lim: 6 exec/s: 0 rss: 51Mb L: 4/6 MS: 2 ChangeBinInt-InsertByte-
+... [8443 lines total; middle omitted] ...
+"\000\\" # Uses: 10790
+"\275\310>\343\036s\000\000" # Uses: 9817
+"y(\247\247\247\247\247\247\247" # Uses: 9299
+"C\011" # Uses: 9937
+"\0019" # Uses: 9968
+"\001\000\000+" # Uses: 9812
+"\000\001" # Uses: 9755
+"UqW\\\005r\334r" # Uses: 8890
+"{\000" # Uses: 8840
+"+\000\000\000" # Uses: 8530
+"(?i\225" # Uses: 8398
+"\000\000\000" # Uses: 8630
+"\000\004\000\000" # Uses: 7813
+"\010?n?" # Uses: 7660
+"\011\000" # Uses: 7458
+"\377\377q.\343HE\323" # Uses: 6837
+"\001\004" # Uses: 7270
+"\001\000\0007" # Uses: 7102
+"\377?\227" # Uses: 7056
+"\377\377\377\005" # Uses: 6426
+")^Y:" # Uses: 6075
+"\002\000\000\000\000~\002\000" # Uses: 5309
+"\327D\\\377+\300\004" # Uses: 4946
+"\353k()" # Uses: 5054
+"\233\000" # Uses: 4836
+"\377)" # Uses: 4357
+"\000\000\000\000\000\000\000\016" # Uses: 3226
+"\377\037" # Uses: 3003
+"\377\246" # Uses: 2823
+"\000." # Uses: 2467
+"8\000" # Uses: 1847
+"\\S\000\000\000||" # Uses: 1743
+"\333\377\377\377" # Uses: 1593
+"\000\000\000/" # Uses: 1307
+"\377[" # Uses: 770
+"\001\000\000/" # Uses: 681
+"d.[\\d\\d" # Uses: 608
+"\377\377\377\377\377\377\017\000" # Uses: 285
+###### End of recommended dictionary. ######
+Done 80869970 runs in 7201 second(s)

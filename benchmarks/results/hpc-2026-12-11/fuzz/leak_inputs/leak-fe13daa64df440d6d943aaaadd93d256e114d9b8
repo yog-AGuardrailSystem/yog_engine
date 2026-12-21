@@ -1,0 +1,6 @@
+version 2
+# any)
+
+rule ruoL(U,U, U,_, "shell"):
+  n(U)
+ 

@@ -1,0 +1,70 @@
+{
+  "generated_at": "2026-12-11T08:22:40+00:00",
+  "git_commit": "c68b262f29d5fd8e162dee1be51959a244df224a",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "python": "3.11.18",
+  "machine": "x86_64",
+  "openfga_equivalence": {
+    "sizes": {
+      "small": {
+        "checked": 300,
+        "mismatches": 0
+      },
+      "medium": {
+        "checked": 300,
+        "mismatches": 0
+      },
+      "large": {
+        "checked": 300,
+        "mismatches": 0
+      }
+    },
+    "total_checked": 900,
+    "total_mismatches": 0
+  },
+  "concurrent_throughput": [
+    {
+      "threads": 1,
+      "total_calls": 500,
+      "errors": 0,
+      "throughput_per_s": 19291.5,
+      "p50_us": 42.9,
+      "p95_us": 75.86,
+      "p99_us": 206.5
+    },
+    {
+      "threads": 2,
+      "total_calls": 1000,
+      "errors": 0,
+      "throughput_per_s": 14861.0,
+      "p50_us": 67.89,
+      "p95_us": 79.38,
+      "p99_us": 444.39
+    },
+    {
+      "threads": 4,
+      "total_calls": 2000,
+      "errors": 0,
+      "throughput_per_s": 14253.9,
+      "p50_us": 67.94,
+      "p95_us": 81.02,
+      "p99_us": 392.06
+    },
+    {
+      "threads": 8,
+      "total_calls": 4000,
+      "errors": 0,
+      "throughput_per_s": 13997.7,
+      "p50_us": 68.48,
+      "p95_us": 81.57,
+      "p99_us": 2451.28
+    }
+  ],
+  "memory_ceiling": {
+    "facts": 2000,
+    "decision": "ALLOW",
+    "current_kb": 1112.9,
+    "peak_kb": 2849.7,
+    "yogc_validated": true
+  }
+}

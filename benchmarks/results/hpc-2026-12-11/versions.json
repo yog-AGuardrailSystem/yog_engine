@@ -1,0 +1,12 @@
+{
+  "git_commit": "c68b262f29d5fd8e162dee1be51959a244df224a",
+  "python": "3.11.18",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "engines": {
+    "yog": "source c68b262 (shared library + bindings)",
+    "casbin": "Traceback (most recent call last):",
+    "opa": "v1.22.4 (Go SDK)",
+    "cedar": "cedar-policy 4.14.1 (Rust SDK)"
+  }
+}

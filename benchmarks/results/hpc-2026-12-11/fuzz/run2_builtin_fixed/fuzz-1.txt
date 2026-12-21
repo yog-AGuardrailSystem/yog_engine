@@ -1,0 +1,81 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2290117861
+INFO: Loaded 1 modules   (1411 inline 8-bit counters): 1411 [0x58ea2c1d1d98, 0x58ea2c1d231b), 
+INFO: Loaded 1 PC tables (1411 PCs): 1411 [0x58ea2c1d2320,0x58ea2c1d7b50), 
+INFO:        0 files found in corpus
+INFO: A corpus is not provided, starting from an empty corpus
+#2	INITED cov: 2 ft: 2 corp: 1/1b exec/s: 0 rss: 32Mb
+	NEW_FUNC[1/7]: 0x58ea2c14ef88  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x1f4f88)
+	NEW_FUNC[2/7]: 0x58ea2c14f318  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x1f5318)
+#24	NEW    cov: 25 ft: 26 corp: 2/4b lim: 4 exec/s: 0 rss: 33Mb L: 3/3 MS: 2 ShuffleBytes-CMP- DE: "\001\000"-
+#37	NEW    cov: 28 ft: 33 corp: 3/7b lim: 4 exec/s: 0 rss: 33Mb L: 3/3 MS: 3 EraseBytes-InsertByte-ChangeByte-
+#40	NEW    cov: 28 ft: 35 corp: 4/11b lim: 4 exec/s: 0 rss: 33Mb L: 4/4 MS: 3 ChangeBit-CopyPart-InsertByte-
+	NEW_FUNC[1/2]: 0x58ea2c157758  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x1fd758)
+	NEW_FUNC[2/2]: 0x58ea2c16db88  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x213b88)
+#45	NEW    cov: 44 ft: 53 corp: 5/15b lim: 4 exec/s: 0 rss: 33Mb L: 4/4 MS: 5 ChangeBit-InsertByte-ChangeBit-ChangeBinInt-CopyPart-
+#49	NEW    cov: 45 ft: 54 corp: 6/18b lim: 4 exec/s: 0 rss: 33Mb L: 3/4 MS: 4 ChangeBit-ShuffleBytes-ChangeBit-ChangeBinInt-
+#53	NEW    cov: 47 ft: 56 corp: 7/21b lim: 4 exec/s: 0 rss: 33Mb L: 3/4 MS: 4 ShuffleBytes-ChangeByte-CMP-CrossOver- DE: "\377\003"-
+#58	NEW    cov: 49 ft: 58 corp: 8/24b lim: 4 exec/s: 0 rss: 33Mb L: 3/4 MS: 5 InsertByte-ShuffleBytes-ShuffleBytes-InsertByte-ShuffleBytes-
+	NEW_FUNC[1/11]: 0x58ea2c155058  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x1fb058)
+	NEW_FUNC[2/11]: 0x58ea2c15b958  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x201958)
+#64	NEW    cov: 92 ft: 103 corp: 9/27b lim: 4 exec/s: 0 rss: 33Mb L: 3/4 MS: 1 ChangeBit-
+#72	NEW    cov: 93 ft: 104 corp: 10/31b lim: 4 exec/s: 0 rss: 33Mb L: 4/4 MS: 3 CrossOver-ChangeBit-InsertByte-
+#77	NEW    cov: 97 ft: 122 corp: 11/35b lim: 4 exec/s: 0 rss: 33Mb L: 4/4 MS: 5 CrossOver-ChangeBit-PersAutoDict-ChangeBit-ShuffleBytes- DE: "\001\000"-
+#98	NEW    cov: 98 ft: 127 corp: 12/38b lim: 4 exec/s: 0 rss: 33Mb L: 3/4 MS: 1 ChangeByte-
+	NEW_FUNC[1/2]: 0x58ea2c159188  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x1ff188)
+	NEW_FUNC[2/2]: 0x58ea2c174668  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x21a668)
+#119	NEW    cov: 105 ft: 134 corp: 13/42b lim: 4 exec/s: 0 rss: 34Mb L: 4/4 MS: 1 CMP- DE: " \000"-
+#131	NEW    cov: 107 ft: 136 corp: 14/45b lim: 4 exec/s: 0 rss: 34Mb L: 3/4 MS: 2 CopyPart-EraseBytes-
+	NEW_FUNC[1/1]: 0x58ea2c153f98  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x1f9f98)
+#140	NEW    cov: 115 ft: 144 corp: 15/49b lim: 4 exec/s: 0 rss: 34Mb L: 4/4 MS: 4 ShuffleBytes-CopyPart-ShuffleBytes-PersAutoDict- DE: " \000"-
+#152	NEW    cov: 116 ft: 145 corp: 16/53b lim: 4 exec/s: 0 rss: 34Mb L: 4/4 MS: 2 CopyPart-ChangeByte-
+#190	NEW    cov: 119 ft: 148 corp: 17/57b lim: 4 exec/s: 0 rss: 35Mb L: 4/4 MS: 3 PersAutoDict-CopyPart-ChangeBit- DE: " \000"-
+#200	NEW    cov: 120 ft: 155 corp: 18/61b lim: 4 exec/s: 0 rss: 35Mb L: 4/4 MS: 5 ChangeBit-ChangeBit-CrossOver-CrossOver-CopyPart-
+#205	NEW    cov: 121 ft: 156 corp: 19/64b lim: 4 exec/s: 0 rss: 35Mb L: 3/4 MS: 5 CrossOver-ShuffleBytes-EraseBytes-ChangeBit-InsertByte-
+#219	NEW    cov: 122 ft: 157 corp: 20/68b lim: 4 exec/s: 0 rss: 35Mb L: 4/4 MS: 4 ShuffleBytes-CrossOver-PersAutoDict-CopyPart- DE: " \000"-
+#370	NEW    cov: 125 ft: 160 corp: 21/72b lim: 4 exec/s: 0 rss: 36Mb L: 4/4 MS: 1 InsertByte-
+#372	NEW    cov: 128 ft: 165 corp: 22/75b lim: 4 exec/s: 0 rss: 36Mb L: 3/4 MS: 2 ShuffleBytes-EraseBytes-
+#392	NEW    cov: 129 ft: 166 corp: 23/79b lim: 4 exec/s: 0 rss: 36Mb L: 4/4 MS: 5 ChangeBit-ChangeBinInt-ChangeASCIIInt-CMP-ShuffleBytes- DE: "in"-
+	NEW_FUNC[1/2]: 0x58ea2c153ea8  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x1f9ea8)
+	NEW_FUNC[2/2]: 0x58ea2c15c168  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x202168)
+... [9280 lines total; middle omitted] ...
+"*,y" # Uses: 8427
+"?=\\W" # Uses: 8391
+"4\001\012\213\375P." # Uses: 7841
+"P*\000\000\000\352c*?" # Uses: 7436
+"\270\361\377w\373u\000\000" # Uses: 7274
+"\244\000\000\000" # Uses: 7497
+"r\000\000\000\000\000\000\000\010" # Uses: 6256
+"\377\377\377\010" # Uses: 6302
+"}\000" # Uses: 6095
+"\000\000\000\000\000\000\000\221" # Uses: 5517
+"y%$$" # Uses: 5834
+"\377\377\377\377\377\377\377\010" # Uses: 5463
+"\001\000\000\000\000\000\000\025" # Uses: 5207
+"/::6:::=9" # Uses: 5158
+"\010\000r\\r" # Uses: 5345
+"\000\005" # Uses: 5419
+"\030\000\000\000\000\000\000\000" # Uses: 4942
+"gl\323\243\365\206\325/*/*" # Uses: 4797
+"\001\000\000\001" # Uses: 5120
+",\000" # Uses: 4905
+"\012;.\012+\374\324" # Uses: 4786
+"r\000\000\000\000\000\000\000" # Uses: 4565
+"\001\000\000\027" # Uses: 4772
+"\3778" # Uses: 4317
+"\000ii\000n(?h)i\000" # Uses: 3820
+"\001\000\000\000\000\000\000\003" # Uses: 4034
+"h\000\000\000" # Uses: 3306
+"\377{" # Uses: 3283
+"\377\377tKx\003\215\232" # Uses: 3030
+"x\000" # Uses: 2949
+"\321\317\000xKv\000\000" # Uses: 2684
+"\024\000\000\000\000\000\000\000" # Uses: 2626
+"*^?^?^;" # Uses: 2686
+"i\003$\001i$$" # Uses: 2583
+"\000\000\000\351" # Uses: 1397
+"[^c]" # Uses: 1163
+"\377\377t\253w\377+;" # Uses: 742
+"\000\000\000\245" # Uses: 208
+###### End of recommended dictionary. ######
+Done 82214317 runs in 7201 second(s)

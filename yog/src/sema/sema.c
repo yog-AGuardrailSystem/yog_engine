@@ -293,6 +293,7 @@ static bool check_clause(const YogStatement *statement, const YogSymbolTable *sy
             if (body->goals[g].type == YOG_GOAL_ATOM && !is_builtin_atom(&body->goals[g].as.atom) &&
                 !vars_from_atom(&body->goals[g].as.atom, &bound)) {
                 ok = set_error(error, head->line, head->column, "out of memory analysing a rule body");
+                var_set_free(&bound);
                 goto done;
             }
         }
@@ -301,6 +302,7 @@ static bool check_clause(const YogStatement *statement, const YogSymbolTable *sy
                 ok = set_error(error, head->line, head->column,
                                "wildcard is not allowed in the head of rule %.*s/%zu",
                                (int)head->predicate.length, head->predicate.text, head->term_count);
+                var_set_free(&bound);
                 goto done;
             }
         }

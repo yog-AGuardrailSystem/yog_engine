@@ -1,0 +1,81 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2881775997
+INFO: Loaded 1 modules   (20 inline 8-bit counters): 20 [0x583f4a06fcc0, 0x583f4a06fcd4), 
+INFO: Loaded 1 PC tables (20 PCs): 20 [0x583f4a06fcd8,0x583f4a06fe18), 
+INFO:       17 files found in corpus
+INFO:        5 files found in /home/user3/yog_engine/yog/tests/fuzz/seeds/compile
+INFO: seed corpus: files: 22 min: 4b max: 504b total: 3341b rss: 33Mb
+#24	INITED cov: 8 ft: 8 corp: 3/180b exec/s: 0 rss: 36Mb
+#47	NEW    cov: 9 ft: 9 corp: 4/184b lim: 169 exec/s: 0 rss: 36Mb L: 4/169 MS: 3 CopyPart-CMP-ShuffleBytes- DE: "=="-
+#285	REDUCE cov: 9 ft: 9 corp: 4/181b lim: 169 exec/s: 0 rss: 39Mb L: 4/169 MS: 3 CrossOver-ChangeByte-EraseBytes-
+#293	REDUCE cov: 9 ft: 9 corp: 4/180b lim: 169 exec/s: 0 rss: 39Mb L: 3/169 MS: 3 InsertByte-PersAutoDict-EraseBytes- DE: "=="-
+#324	REDUCE cov: 9 ft: 9 corp: 4/179b lim: 169 exec/s: 0 rss: 39Mb L: 2/169 MS: 1 EraseBytes-
+#384	REDUCE cov: 9 ft: 9 corp: 4/178b lim: 169 exec/s: 0 rss: 40Mb L: 3/169 MS: 5 ShuffleBytes-PersAutoDict-PersAutoDict-ChangeByte-EraseBytes- DE: "=="-"=="-
+#420	REDUCE cov: 9 ft: 9 corp: 4/177b lim: 169 exec/s: 0 rss: 40Mb L: 2/169 MS: 1 EraseBytes-
+#447	REDUCE cov: 9 ft: 9 corp: 4/176b lim: 169 exec/s: 0 rss: 40Mb L: 1/169 MS: 2 ChangeBit-EraseBytes-
+#488	REDUCE cov: 9 ft: 9 corp: 4/175b lim: 169 exec/s: 0 rss: 40Mb L: 1/169 MS: 1 EraseBytes-
+#5097	REDUCE cov: 9 ft: 9 corp: 4/66b lim: 211 exec/s: 0 rss: 46Mb L: 60/60 MS: 4 PersAutoDict-PersAutoDict-EraseBytes-EraseBytes- DE: "=="-"=="-
+#5218	REDUCE cov: 9 ft: 9 corp: 4/64b lim: 211 exec/s: 0 rss: 46Mb L: 58/58 MS: 1 EraseBytes-
+#5374	REDUCE cov: 9 ft: 9 corp: 4/60b lim: 211 exec/s: 0 rss: 46Mb L: 54/54 MS: 1 EraseBytes-
+#5846	REDUCE cov: 9 ft: 9 corp: 4/34b lim: 211 exec/s: 0 rss: 46Mb L: 28/28 MS: 2 ChangeBit-EraseBytes-
+#11443	REDUCE cov: 9 ft: 9 corp: 4/30b lim: 260 exec/s: 0 rss: 48Mb L: 24/24 MS: 2 ChangeBit-EraseBytes-
+#13844	REDUCE cov: 9 ft: 9 corp: 4/20b lim: 276 exec/s: 0 rss: 49Mb L: 14/14 MS: 1 EraseBytes-
+#14840	REDUCE cov: 9 ft: 9 corp: 4/19b lim: 284 exec/s: 0 rss: 50Mb L: 13/13 MS: 1 EraseBytes-
+#15226	REDUCE cov: 9 ft: 9 corp: 4/17b lim: 284 exec/s: 0 rss: 50Mb L: 11/11 MS: 1 EraseBytes-
+#19907	REDUCE cov: 9 ft: 9 corp: 4/16b lim: 324 exec/s: 0 rss: 51Mb L: 10/10 MS: 1 EraseBytes-
+#29998	REDUCE cov: 9 ft: 9 corp: 4/15b lim: 420 exec/s: 0 rss: 55Mb L: 9/9 MS: 1 EraseBytes-
+#244216	RELOAD cov: 10 ft: 10 corp: 5/81b lim: 2544 exec/s: 244216 rss: 125Mb
+#295132	REDUCE cov: 10 ft: 10 corp: 5/75b lim: 3050 exec/s: 295132 rss: 142Mb L: 60/60 MS: 1 EraseBytes-
+#360103	REDUCE cov: 10 ft: 10 corp: 5/73b lim: 3688 exec/s: 360103 rss: 163Mb L: 58/58 MS: 1 EraseBytes-
+#439314	REDUCE cov: 10 ft: 10 corp: 5/65b lim: 4096 exec/s: 439314 rss: 186Mb L: 50/50 MS: 1 EraseBytes-
+#524288	pulse  cov: 10 ft: 10 corp: 5/65b lim: 4096 exec/s: 262144 rss: 215Mb
+#605283	REDUCE cov: 10 ft: 10 corp: 5/58b lim: 4096 exec/s: 302641 rss: 240Mb L: 2/50 MS: 5 PersAutoDict-EraseBytes-EraseBytes-EraseBytes-CopyPart- DE: "=="-
+#605784	REDUCE cov: 10 ft: 10 corp: 5/57b lim: 4096 exec/s: 302892 rss: 240Mb L: 1/50 MS: 1 EraseBytes-
+#1048576	pulse  cov: 10 ft: 10 corp: 5/57b lim: 4096 exec/s: 262144 rss: 441Mb
+#2097152	pulse  cov: 10 ft: 10 corp: 5/57b lim: 4096 exec/s: 209715 rss: 538Mb
+#2372173	REDUCE cov: 10 ft: 10 corp: 5/48b lim: 4096 exec/s: 197681 rss: 538Mb L: 41/41 MS: 2 ChangeBit-EraseBytes-
+#2379409	REDUCE cov: 10 ft: 10 corp: 5/47b lim: 4096 exec/s: 198284 rss: 538Mb L: 40/40 MS: 1 EraseBytes-
+#2521500	REDUCE cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 193961 rss: 538Mb L: 39/39 MS: 1 EraseBytes-
+#4194304	pulse  cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 182361 rss: 538Mb
+#8388608	pulse  cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 174762 rss: 538Mb
+... [44 lines total; middle omitted] ...
+INFO:       17 files found in corpus
+INFO:        5 files found in /home/user3/yog_engine/yog/tests/fuzz/seeds/compile
+INFO: seed corpus: files: 22 min: 4b max: 504b total: 3341b rss: 33Mb
+#24	INITED cov: 8 ft: 8 corp: 3/180b exec/s: 0 rss: 36Mb
+#47	NEW    cov: 9 ft: 9 corp: 4/184b lim: 169 exec/s: 0 rss: 36Mb L: 4/169 MS: 3 CopyPart-CMP-ShuffleBytes- DE: "=="-
+#285	REDUCE cov: 9 ft: 9 corp: 4/181b lim: 169 exec/s: 0 rss: 39Mb L: 4/169 MS: 3 CrossOver-ChangeByte-EraseBytes-
+#293	REDUCE cov: 9 ft: 9 corp: 4/180b lim: 169 exec/s: 0 rss: 39Mb L: 3/169 MS: 3 InsertByte-PersAutoDict-EraseBytes- DE: "=="-
+#324	REDUCE cov: 9 ft: 9 corp: 4/179b lim: 169 exec/s: 0 rss: 39Mb L: 2/169 MS: 1 EraseBytes-
+#384	REDUCE cov: 9 ft: 9 corp: 4/178b lim: 169 exec/s: 0 rss: 40Mb L: 3/169 MS: 5 ShuffleBytes-PersAutoDict-PersAutoDict-ChangeByte-EraseBytes- DE: "=="-"=="-
+#420	REDUCE cov: 9 ft: 9 corp: 4/177b lim: 169 exec/s: 0 rss: 40Mb L: 2/169 MS: 1 EraseBytes-
+#447	REDUCE cov: 9 ft: 9 corp: 4/176b lim: 169 exec/s: 0 rss: 40Mb L: 1/169 MS: 2 ChangeBit-EraseBytes-
+#488	REDUCE cov: 9 ft: 9 corp: 4/175b lim: 169 exec/s: 0 rss: 40Mb L: 1/169 MS: 1 EraseBytes-
+#5097	REDUCE cov: 9 ft: 9 corp: 4/66b lim: 211 exec/s: 0 rss: 46Mb L: 60/60 MS: 4 PersAutoDict-PersAutoDict-EraseBytes-EraseBytes- DE: "=="-"=="-
+#5218	REDUCE cov: 9 ft: 9 corp: 4/64b lim: 211 exec/s: 0 rss: 46Mb L: 58/58 MS: 1 EraseBytes-
+#5374	REDUCE cov: 9 ft: 9 corp: 4/60b lim: 211 exec/s: 0 rss: 46Mb L: 54/54 MS: 1 EraseBytes-
+#5846	REDUCE cov: 9 ft: 9 corp: 4/34b lim: 211 exec/s: 0 rss: 46Mb L: 28/28 MS: 2 ChangeBit-EraseBytes-
+#11443	REDUCE cov: 9 ft: 9 corp: 4/30b lim: 260 exec/s: 0 rss: 48Mb L: 24/24 MS: 2 ChangeBit-EraseBytes-
+#13844	REDUCE cov: 9 ft: 9 corp: 4/20b lim: 276 exec/s: 0 rss: 49Mb L: 14/14 MS: 1 EraseBytes-
+#14840	REDUCE cov: 9 ft: 9 corp: 4/19b lim: 284 exec/s: 0 rss: 50Mb L: 13/13 MS: 1 EraseBytes-
+#15226	REDUCE cov: 9 ft: 9 corp: 4/17b lim: 284 exec/s: 0 rss: 50Mb L: 11/11 MS: 1 EraseBytes-
+#19907	REDUCE cov: 9 ft: 9 corp: 4/16b lim: 324 exec/s: 0 rss: 51Mb L: 10/10 MS: 1 EraseBytes-
+#29998	REDUCE cov: 9 ft: 9 corp: 4/15b lim: 420 exec/s: 0 rss: 55Mb L: 9/9 MS: 1 EraseBytes-
+#244216	RELOAD cov: 10 ft: 10 corp: 5/81b lim: 2544 exec/s: 244216 rss: 125Mb
+#295132	REDUCE cov: 10 ft: 10 corp: 5/75b lim: 3050 exec/s: 295132 rss: 142Mb L: 60/60 MS: 1 EraseBytes-
+#360103	REDUCE cov: 10 ft: 10 corp: 5/73b lim: 3688 exec/s: 360103 rss: 163Mb L: 58/58 MS: 1 EraseBytes-
+#439314	REDUCE cov: 10 ft: 10 corp: 5/65b lim: 4096 exec/s: 439314 rss: 186Mb L: 50/50 MS: 1 EraseBytes-
+#524288	pulse  cov: 10 ft: 10 corp: 5/65b lim: 4096 exec/s: 262144 rss: 215Mb
+#605283	REDUCE cov: 10 ft: 10 corp: 5/58b lim: 4096 exec/s: 302641 rss: 240Mb L: 2/50 MS: 5 PersAutoDict-EraseBytes-EraseBytes-EraseBytes-CopyPart- DE: "=="-
+#605784	REDUCE cov: 10 ft: 10 corp: 5/57b lim: 4096 exec/s: 302892 rss: 240Mb L: 1/50 MS: 1 EraseBytes-
+#1048576	pulse  cov: 10 ft: 10 corp: 5/57b lim: 4096 exec/s: 262144 rss: 441Mb
+#2097152	pulse  cov: 10 ft: 10 corp: 5/57b lim: 4096 exec/s: 209715 rss: 538Mb
+#2372173	REDUCE cov: 10 ft: 10 corp: 5/48b lim: 4096 exec/s: 197681 rss: 538Mb L: 41/41 MS: 2 ChangeBit-EraseBytes-
+#2379409	REDUCE cov: 10 ft: 10 corp: 5/47b lim: 4096 exec/s: 198284 rss: 538Mb L: 40/40 MS: 1 EraseBytes-
+#2521500	REDUCE cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 193961 rss: 538Mb L: 39/39 MS: 1 EraseBytes-
+#4194304	pulse  cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 182361 rss: 538Mb
+#8388608	pulse  cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 174762 rss: 538Mb
+#16777216	pulse  cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 162885 rss: 538Mb
+#33554432	pulse  cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 163680 rss: 538Mb
+#67108864	pulse  cov: 10 ft: 10 corp: 5/46b lim: 4096 exec/s: 166523 rss: 538Mb
+==3354334== libFuzzer: run interrupted; exiting

@@ -1,0 +1,81 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 691306199
+INFO: Loaded 1 modules   (9072 inline 8-bit counters): 9072 [0x5a0e794c50f8, 0x5a0e794c7468), 
+INFO: Loaded 1 PC tables (9072 PCs): 9072 [0x5a0e794c7468,0x5a0e794eab68), 
+INFO:      941 files found in corpus
+INFO: seed corpus: files: 941 min: 1b max: 2509b total: 131661b rss: 35Mb
+#943	INITED cov: 1195 ft: 4632 corp: 670/98Kb exec/s: 0 rss: 66Mb
+#1196	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2520 exec/s: 0 rss: 67Mb L: 21/2509 MS: 3 ChangeByte-CopyPart-EraseBytes-
+#1782	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2520 exec/s: 0 rss: 69Mb L: 43/2509 MS: 1 EraseBytes-
+#2327	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2520 exec/s: 0 rss: 71Mb L: 69/2509 MS: 5 CopyPart-CrossOver-ChangeASCIIInt-ChangeASCIIInt-EraseBytes-
+#2393	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2520 exec/s: 0 rss: 71Mb L: 33/2509 MS: 1 EraseBytes-
+#3269	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2520 exec/s: 0 rss: 75Mb L: 29/2509 MS: 1 EraseBytes-
+#4515	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2531 exec/s: 0 rss: 80Mb L: 33/2509 MS: 1 EraseBytes-
+#4834	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2531 exec/s: 0 rss: 82Mb L: 269/2509 MS: 4 ShuffleBytes-ChangeBit-CopyPart-EraseBytes-
+#5298	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2531 exec/s: 0 rss: 83Mb L: 17/2509 MS: 4 CopyPart-InsertByte-CopyPart-EraseBytes-
+#6230	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2531 exec/s: 0 rss: 88Mb L: 6/2509 MS: 2 CopyPart-EraseBytes-
+#7347	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2542 exec/s: 0 rss: 90Mb L: 9/2509 MS: 2 ChangeASCIIInt-EraseBytes-
+#7398	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2542 exec/s: 0 rss: 90Mb L: 53/2509 MS: 1 EraseBytes-
+#9315	REDUCE cov: 1195 ft: 4632 corp: 670/98Kb lim: 2553 exec/s: 0 rss: 96Mb L: 95/2509 MS: 2 CopyPart-EraseBytes-
+#9687	NEW    cov: 1196 ft: 4633 corp: 671/98Kb lim: 2553 exec/s: 0 rss: 97Mb L: 33/2509 MS: 2 ChangeBit-EraseBytes-
+#9904	REDUCE cov: 1196 ft: 4633 corp: 671/98Kb lim: 2553 exec/s: 0 rss: 98Mb L: 27/2509 MS: 2 EraseBytes-CopyPart-
+#14734	NEW    cov: 1196 ft: 4634 corp: 672/98Kb lim: 2597 exec/s: 0 rss: 111Mb L: 182/2509 MS: 5 InsertRepeatedBytes-ChangeBinInt-CopyPart-ShuffleBytes-CopyPart-
+#14940	REDUCE cov: 1196 ft: 4634 corp: 672/98Kb lim: 2597 exec/s: 0 rss: 111Mb L: 22/2509 MS: 1 EraseBytes-
+#15497	REDUCE cov: 1196 ft: 4634 corp: 672/98Kb lim: 2597 exec/s: 15497 rss: 114Mb L: 275/2509 MS: 2 ChangeBit-EraseBytes-
+#16543	REDUCE cov: 1196 ft: 4634 corp: 672/98Kb lim: 2597 exec/s: 16543 rss: 116Mb L: 304/2509 MS: 1 EraseBytes-
+#16709	REDUCE cov: 1196 ft: 4634 corp: 672/98Kb lim: 2597 exec/s: 16709 rss: 117Mb L: 81/2509 MS: 1 EraseBytes-
+#17000	REDUCE cov: 1196 ft: 4634 corp: 672/98Kb lim: 2597 exec/s: 17000 rss: 118Mb L: 16/2509 MS: 1 EraseBytes-
+#18767	RELOAD cov: 1198 ft: 4640 corp: 678/99Kb lim: 2608 exec/s: 18767 rss: 135Mb
+#19128	REDUCE cov: 1198 ft: 4640 corp: 678/99Kb lim: 2608 exec/s: 19128 rss: 136Mb L: 154/2509 MS: 1 EraseBytes-
+#19724	REDUCE cov: 1198 ft: 4640 corp: 678/99Kb lim: 2608 exec/s: 19724 rss: 138Mb L: 30/2509 MS: 1 EraseBytes-
+#20171	REDUCE cov: 1198 ft: 4640 corp: 678/99Kb lim: 2608 exec/s: 20171 rss: 140Mb L: 20/2509 MS: 2 ChangeASCIIInt-EraseBytes-
+#20292	REDUCE cov: 1198 ft: 4640 corp: 678/99Kb lim: 2608 exec/s: 20292 rss: 140Mb L: 6/2509 MS: 1 EraseBytes-
+#20734	REDUCE cov: 1198 ft: 4640 corp: 678/99Kb lim: 2608 exec/s: 20734 rss: 141Mb L: 14/2509 MS: 2 CrossOver-EraseBytes-
+#21416	REDUCE cov: 1198 ft: 4640 corp: 678/99Kb lim: 2608 exec/s: 21416 rss: 144Mb L: 44/2509 MS: 2 InsertRepeatedBytes-EraseBytes-
+#23057	REDUCE cov: 1198 ft: 4640 corp: 678/99Kb lim: 2619 exec/s: 23057 rss: 148Mb L: 8/2509 MS: 1 EraseBytes-
+#23064	NEW    cov: 1199 ft: 4641 corp: 679/99Kb lim: 2619 exec/s: 23064 rss: 148Mb L: 15/2509 MS: 2 CopyPart-EraseBytes-
+#23225	REDUCE cov: 1199 ft: 4641 corp: 679/99Kb lim: 2619 exec/s: 23225 rss: 149Mb L: 48/2509 MS: 1 EraseBytes-
+#24011	NEW    cov: 1199 ft: 4644 corp: 680/100Kb lim: 2619 exec/s: 24011 rss: 151Mb L: 371/2509 MS: 1 CopyPart-
+#24012	REDUCE cov: 1199 ft: 4644 corp: 680/100Kb lim: 2619 exec/s: 24012 rss: 151Mb L: 768/2509 MS: 1 EraseBytes-
+#25853	REDUCE cov: 1199 ft: 4644 corp: 680/100Kb lim: 2630 exec/s: 25853 rss: 156Mb L: 46/2509 MS: 1 EraseBytes-
+... [4781 lines total; middle omitted] ...
+#4716828	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4959 rss: 502Mb L: 251/4064 MS: 1 EraseBytes-
+#4719399	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4957 rss: 502Mb L: 458/4064 MS: 1 EraseBytes-
+#4721609	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4959 rss: 502Mb L: 249/4064 MS: 2 CopyPart-EraseBytes-
+#4722317	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4960 rss: 502Mb L: 676/4064 MS: 3 ChangeByte-ShuffleBytes-CrossOver-
+#4725328	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4958 rss: 502Mb L: 1916/4064 MS: 1 EraseBytes-
+#4727386	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4960 rss: 502Mb L: 235/4064 MS: 1 EraseBytes-
+#4728327	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4961 rss: 502Mb L: 59/4064 MS: 1 EraseBytes-
+#4728383	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4961 rss: 502Mb L: 140/4064 MS: 1 EraseBytes-
+#4729129	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4962 rss: 502Mb L: 304/4064 MS: 1 EraseBytes-
+#4730050	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4958 rss: 502Mb L: 78/4064 MS: 1 EraseBytes-
+#4730756	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4958 rss: 502Mb L: 2190/4064 MS: 1 EraseBytes-
+#4731637	REDUCE cov: 1376 ft: 6722 corp: 1270/662Kb lim: 4096 exec/s: 4959 rss: 502Mb L: 330/4064 MS: 1 EraseBytes-
+
+=================================================================
+==3401971==ERROR: LeakSanitizer: detected memory leaks
+
+Direct leak of 128 byte(s) in 1 object(s) allocated from:
+    #0 0x5a0e792e1b65  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x214b65)
+    #1 0x5a0e793ebd09  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x31ed09)
+    #2 0x5a0e793e9a62  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x31ca62)
+    #3 0x5a0e793d4e7f  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x307e7f)
+    #4 0x5a0e793ce1ac  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x3011ac)
+    #5 0x5a0e7933331d  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x26631d)
+    #6 0x5a0e7933220f  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0x26520f)
+    #7 0x5a0e791b7f37  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xeaf37)
+    #8 0x5a0e791baf73  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xedf73)
+    #9 0x5a0e791bc50b  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xef50b)
+    #10 0x5a0e791bdec7  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xf0ec7)
+    #11 0x5a0e7919be82  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xcee82)
+    #12 0x5a0e79182793  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_compile+0xb5793)
+    #13 0x782bb0a29d8f  (/lib/x86_64-linux-gnu/libc.so.6+0x29d8f) (BuildId: 7862ef0b2307b4405b1537ff82261f0cd997fcdb)
+
+SUMMARY: AddressSanitizer: 128 byte(s) leaked in 1 allocation(s).
+INFO: to ignore leaks on libFuzzer side use -detect_leaks=0.
+
+MS: 1 ChangeBinInt-; base unit: ed8d23180e629aa1522870f52de8d6f0e870f267
+0x76,0x65,0x72,0x73,0x69,0x6f,0x6e,0x20,0x32,0xa,0x23,0x20,0x61,0x6e,0x79,0x29,0xa,0xa,0x72,0x75,0x6c,0x65,0x20,0x72,0x75,0x6f,0x4c,0x28,0x55,0x2c,0x55,0x2c,0x20,0x55,0x2c,0x5f,0x2c,0x20,0x22,0x73,0x68,0x65,0x6c,0x6c,0x22,0x29,0x3a,0xa,0x20,0x20,0x6e,0x28,0x55,0x29,0xa,0x20,
+version 2\012# any)\012\012rule ruoL(U,U, U,_, \"shell\"):\012  n(U)\012 
+artifact_prefix='artifacts/'; Test unit written to artifacts/leak-fe13daa64df440d6d943aaaadd93d256e114d9b8
+Base64: dmVyc2lvbiAyCiMgYW55KQoKcnVsZSBydW9MKFUsVSwgVSxfLCAic2hlbGwiKToKICBuKFUpCiA=

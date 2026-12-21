@@ -108,6 +108,20 @@ one node, not HPC.
 
 **Effort** 2–4 days of engineering plus machine time; blocked externally.
 
+**Status (2026-12-14): done on one node, not a cluster.** Run on a 2-socket Xeon lab
+workstation (40 cores / 80 threads). Evidence for each item above:
+
+1. Manifest and corpus hashes: `benchmarks/hpc/manifest.json`, committed in `9f96130`
+   before any measurement.
+2. Raw results and analysis: `benchmarks/results/hpc-scale-2026-12-14/raw/`, `benchmarks/hpc/analyze.py`
+   (reproduces `summary.md` byte for byte).
+3. `docs/BENCHMARKS.md` section 8.2 names hardware, boundaries and commit and states
+   what is not supported.
+4. The cross-engine comparison ran on the same node and corpus
+   (`benchmarks/results/hpc-2026-12-11/`); the many-core sweep makes no cross-engine claim.
+
+A multi-node or cluster study remains out of scope.
+
 ## 3. A3-3 — quality gate on B2 evidence
 
 **Assumed goal.** Make release quality a function of verified claims and
