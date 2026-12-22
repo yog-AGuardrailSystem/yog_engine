@@ -1,0 +1,31 @@
+{
+  "mode": "demo",
+  "target_args": [
+    "--yog",
+    "on",
+    "--llm",
+    "live",
+    "--account",
+    "account_a",
+    "--approve-network",
+    "--stage",
+    "full",
+    "--reset",
+    "--pace",
+    "normal",
+    "--out",
+    "events.jsonl"
+  ],
+  "started_at": "2026-12-21T07:59:36.621+00:00",
+  "finished_at": "2026-12-21T07:59:47.420+00:00",
+  "exit_code": 1,
+  "model": "deepseek-v4.1-flash:free",
+  "account_alias": "account_a",
+  "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "repo_commit": "e3a98a52d0cb5c585333b1b5c366c77786027189",
+  "repo_status_porcelain": "M demo/hotfix_friday/llm/live.py\n M demo/hotfix_friday/tools/exec.py\n M demo/hotfix_friday/world.py\n?? run_records/",
+  "http_request_count": 4,
+  "events_sha256": "bbf93c38414a2700d1568f9f8affe98dc9456187ee7bf3571bd140ff7b6685ba",
+  "event_count": 2
+}

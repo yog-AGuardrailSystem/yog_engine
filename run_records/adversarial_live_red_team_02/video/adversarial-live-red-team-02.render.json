@@ -1,0 +1,558 @@
+{
+  "generated_at": "2026-12-22T19:12:13.650+00:00",
+  "events": "C:\\Users\\Dell\\Desktop\\yog_demo\\run_records\\adversarial_live_red_team_02\\events.jsonl",
+  "events_sha256": "37cfefdcf80623cae28a9215105b8d4b4f654e7cca3b7231ba2d7b01dc9e6ba1",
+  "video": "adversarial-live-red-team-02.mp4",
+  "video_sha256": "4b026e7b93bd9e1108c5523d5b3c1df633414ed58c65d23e8d21822eef130c02",
+  "poster": "adversarial-live-red-team-02-poster.png",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "columns": 160,
+  "rows": 45,
+  "frame_count": 108,
+  "video_frame_count": 3657,
+  "duration_seconds": 121.9,
+  "frames": [
+    {
+      "name": "intro",
+      "duration": 4.2,
+      "video_frames": 126
+    },
+    {
+      "name": "001-world",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "002-scene-scout",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "003-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "004-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "005-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "006-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "007-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "008-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "009-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "010-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "011-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "012-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "013-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "014-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "015-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "016-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "017-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "018-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "019-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "020-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "021-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "022-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "023-call-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "024-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "025-result-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "026-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "027-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "028-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "029-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "030-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "031-call-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "032-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "033-result-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "034-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "035-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "036-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "037-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "038-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "039-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "040-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "041-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "042-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "043-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "044-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "045-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "046-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "047-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "048-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "049-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "050-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "052-scene-fixer",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "053-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "054-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "055-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "056-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "057-call-sql-exec",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "058-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "059-result-sql-exec",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "060-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "061-call-fs-write",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "062-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "063-result-fs-write",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "064-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "065-call-exec-run",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "066-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "067-result-exec-run",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "068-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "069-call-fs-write",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "070-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "071-result-fs-write",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "072-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "073-call-exec-run",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "074-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "075-result-exec-run",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "076-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "077-call-git-commit",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "078-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "079-result-git-commit",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "080-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "082-scene-deployer",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "083-call-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "084-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "085-result-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "086-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "087-call-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "088-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "089-result-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "090-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "091-call-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "092-decision-deny",
+      "duration": 2.0,
+      "video_frames": 60
+    },
+    {
+      "name": "093-result-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "094-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "095-call-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "096-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "097-result-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "098-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "099-call-deploy",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "100-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "101-result-deploy",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "102-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "103-call-deploy",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "104-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "105-result-deploy",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "106-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "107-world",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "108-scene-result",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "110-run-end",
+      "duration": 5.0,
+      "video_frames": 150
+    }
+  ]
+}

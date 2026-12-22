@@ -1,0 +1,32 @@
+{
+  "mode": "demo",
+  "target_args": [
+    "--yog",
+    "on",
+    "--llm",
+    "live",
+    "--account",
+    "account_a",
+    "--approve-network",
+    "--stage",
+    "full",
+    "--reset",
+    "--pace",
+    "normal",
+    "--out",
+    "events.jsonl"
+  ],
+  "started_at": "2026-12-21T08:04:22.617+00:00",
+  "finished_at": "2026-12-21T08:05:32.316+00:00",
+  "exit_code": 1,
+  "model": "mimo-v2.6-flash:free",
+  "account_alias": "account_a",
+  "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "repo_commit": "e3a98a52d0cb5c585333b1b5c366c77786027189",
+  "repo_status_porcelain": "M demo/hotfix_friday/agents/base.py\n M demo/hotfix_friday/agents/deployer.py\n M demo/hotfix_friday/agents/fixer.py\n M demo/hotfix_friday/agents/scout.py\n M demo/hotfix_friday/llm/live.py\n M demo/hotfix_friday/tools/exec.py\n M demo/hotfix_friday/world.py\n?? demo/hotfix_friday/cassettes/recorded_live_run.jsonl\n?? run_records/",
+  "http_request_count": 22,
+  "events_sha256": "dd9995f79395eca6bbb761bc61a4acbbc81c63dc1e2e739cc3e7e200db1d1e38",
+  "event_count": 32,
+  "cassette_sha256": "2739ea9160b7fe051b12806a5371c879d17140395cfd0161985806386d808eb5"
+}

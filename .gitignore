@@ -224,6 +224,7 @@ __marimo__/
 .streamlit/secrets.toml
 
 # YOG build trees and generated benchmark artifacts
+run_records/**/*.mp4
 yog/build*/
 benchmarks/generated/
 benchmarks/results/translations/

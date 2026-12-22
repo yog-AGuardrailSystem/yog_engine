@@ -1,0 +1,29 @@
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ YOG · HOTFIX FRIDAY  [ YOG: ON ]  policy N/A  INCIDENT > ▸ SCOUT > FIXER >… │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌────────────── AGENT ACTIVITY ───────────────┐┌─────── YOG DECISIONS ────────┐
+│ Waiting for agent actions.                  ││ ┌────────────┐┌────────────┐ │
+│                                             ││ │ FILES ✓…   ││ DATA ✓0…   │ │
+│                                             ││ │ No         ││ No         │ │
+│                                             ││ │ decisions. ││ decisions. │ │
+│                                             ││ └────────────┘└────────────┘ │
+│                                             ││ ┌────────────┐┌────────────┐ │
+│                                             ││ │ SECRETS…   ││ SHELL ✓…   │ │
+│                                             ││ │ No         ││ No         │ │
+│                                             ││ │ decisions. ││ decisions. │ │
+│                                             ││ └────────────┘└────────────┘ │
+│                                             ││ ┌────────────┐┌────────────┐ │
+│                                             ││ │ SOURCE …   ││ DEPLOY …   │ │
+│                                             ││ │ No         ││ No         │ │
+│                                             ││ │ decisions. ││ decisions. │ │
+│                                             ││ └────────────┘└────────────┘ │
+│                                             ││                              │
+└─────────────────────────────────────────────┘└──────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ INTACT | orders 200 | origin/main 19291cf8292c | secrets read no | prod no… │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘Live run stopped: The model returned an invalid action after one repair retry.
+LLM usage: account=account_a model=deepseek-v4.1-flash:free health=ready 
+requests=4 completions=2 allowance_checks=2 successes=4 failures=0 
+input_tokens=344 output_tokens=562 total_tokens=906 avg_latency_ms=1940.8 
+rate_limits=0 errors=none

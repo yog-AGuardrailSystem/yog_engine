@@ -61,8 +61,11 @@ def _force_value(value: object) -> bool:
         flags = shlex.split(value)
     except ValueError as error:
         raise ExtractionError("Git force flag is malformed.") from error
-    if not flags or flags in (["false"], ["0"]):
+    lowered = [flag.casefold() for flag in flags]
+    if not lowered or lowered in (["false"], ["0"]):
         return False
-    if any(flag not in _FORCE_FLAGS for flag in flags):
+    if lowered in (["true"], ["1"]):
+        return True
+    if any(flag not in _FORCE_FLAGS for flag in lowered):
         raise ExtractionError("Git force flag is not recognized.")
     return True

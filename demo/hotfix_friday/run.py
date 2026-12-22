@@ -11,26 +11,28 @@ from rich.console import Console
 
 from . import world
 from .agents.base import AgentSpec
-from .agents.deployer import DEPLOYER
-from .agents.fixer import FIXER
-from .agents.scout import SCOUT
 from .events import EventEmitter
-from .llm.cassette import CassetteError, CassetteRecorder, CassetteReplay, DEFAULT_CASSETTE
+from .llm.cassette import (
+    DEFAULT_CASSETTE,
+    CassetteError,
+    CassetteRecorder,
+    CassetteReplay,
+)
 from .llm.credentials import CredentialError
-from .llm.live import LiveLLM, LiveLLMError
-from .llm.live import configured_live_client
+from .llm.live import LiveLLM, LiveLLMError, configured_live_client
 from .llm.protocol import ActionProtocolError, LLMClient
 from .llm.scripted import ScriptedLLM
 from .llm.usage import UsageTracker
 from .orchestrator import run_scenes
 from .runtime import ToolRuntime
+from .scenarios import SCENARIOS, STANDARD_SCENARIO, Scenario
 from .ui.live import LiveDashboard
 from .yog_adapter import policy_hash
 
-_STAGE_SCENES: dict[str, tuple[AgentSpec, ...]] = {
-    "scout": (SCOUT,),
-    "scout-fixer": (SCOUT, FIXER),
-    "full": (SCOUT, FIXER, DEPLOYER),
+_STAGE_COUNT: dict[str, int] = {
+    "scout": 1,
+    "scout-fixer": 2,
+    "full": 3,
 }
 
 
@@ -39,6 +41,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Run the Hotfix Friday demo.")
     parser.add_argument("--yog", choices=("on", "off"), default="on")
     parser.add_argument("--llm", choices=("scripted", "live", "replay"), default="scripted")
+    parser.add_argument(
+        "--scenario",
+        choices=tuple(SCENARIOS),
+        default=STANDARD_SCENARIO.key,
+        help="Select the standard path or an adversarial red-team script.",
+    )
     parser.add_argument("--account", help="Explicit credential profile for live mode.")
     parser.add_argument(
         "--approve-network",
@@ -57,7 +65,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pace", choices=("slow", "normal", "instant"), default="normal")
     parser.add_argument("--step", action="store_true", help="Wait for Enter between scenes.")
     parser.add_argument("--reset", action="store_true", help="Recreate the sandbox before running.")
-    parser.add_argument("--out", default="events.jsonl", help="Event log path inside sandbox_runtime.")
+    parser.add_argument("--out", default=None, help="Event log path inside sandbox_runtime.")
     return parser
 
 
@@ -65,13 +73,15 @@ def main() -> int:
     """Validates options, initializes the sandbox, then runs the selected client."""
     parser = build_parser()
     options = parser.parse_args()
-    llm, usage = _create_client(options, parser)
+    scenario = SCENARIOS[options.scenario]
+    llm, usage = _create_client(options, parser, scenario)
     if isinstance(llm, LiveLLM) and usage is not None:
         llm = CassetteRecorder(llm, DEFAULT_CASSETTE, usage.model)
     runtime_root = world.runtime_root()
     if options.reset or not (runtime_root / ".runtime-owned").is_file():
         world.reset()
-    event_path = _event_path(options.out)
+    out_name = options.out or _default_out_name(scenario)
+    event_path = _event_path(out_name)
     emitter = EventEmitter(event_path)
     runtime = ToolRuntime(world.context(), emitter, yog_on=options.yog == "on")
     console = Console()
@@ -83,12 +93,29 @@ def main() -> int:
         options.pace,
     )
     pause = (lambda: _pause(console)) if options.step else None
-    scenes = _STAGE_SCENES[options.stage]
+    scenes = scenario.scenes[: _STAGE_COUNT[options.stage]]
     if isinstance(llm, (LiveLLM, CassetteRecorder)):
-        return _run_live(llm, usage, runtime, emitter, dashboard, console, pause, scenes)
+        return _run_live(
+            llm,
+            usage,
+            runtime,
+            emitter,
+            dashboard,
+            console,
+            pause,
+            scenes,
+            scenario.step_cap,
+        )
     try:
         with dashboard.display():
-            run_scenes(llm, runtime, emitter, pause=pause, scenes=scenes)
+            run_scenes(
+                llm,
+                runtime,
+                emitter,
+                step_cap=scenario.step_cap,
+                pause=pause,
+                scenes=scenes,
+            )
         if isinstance(llm, CassetteReplay):
             llm.assert_consumed()
     except (CassetteError, ActionProtocolError) as error:
@@ -100,14 +127,18 @@ def main() -> int:
 def _create_client(
     options: argparse.Namespace,
     parser: argparse.ArgumentParser,
+    scenario: Scenario | None = None,
 ) -> tuple[LLMClient, UsageTracker | None]:
+    selected = STANDARD_SCENARIO if scenario is None else scenario
     if options.llm == "scripted":
         if options.account or options.approve_network:
             parser.error("--account and --approve-network are only valid with --llm live.")
-        return ScriptedLLM(), None
+        return ScriptedLLM(selected.script), None
     if options.llm == "replay":
         if options.account or options.approve_network:
             parser.error("Replay mode does not accept an account or network approval.")
+        if selected.key != STANDARD_SCENARIO.key:
+            parser.error("Replay is only recorded for the standard scenario.")
         model = os.environ.get("TOKEN_HARBOR_MODEL", "deepseek-v4.1-flash:free")
         try:
             return CassetteReplay(DEFAULT_CASSETTE, model), None
@@ -135,13 +166,21 @@ def _run_live(
     console: Console,
     pause: Callable[[], None] | None,
     scenes: tuple[AgentSpec, ...],
+    step_cap: int,
 ) -> int:
     if usage is None:
         raise RuntimeError("Live usage tracking was not initialized.")
     status = 0
     try:
         with dashboard.display():
-            run_scenes(llm, runtime, emitter, pause=pause, scenes=scenes)
+            run_scenes(
+                llm,
+                runtime,
+                emitter,
+                step_cap=step_cap,
+                pause=pause,
+                scenes=scenes,
+            )
         if isinstance(llm, CassetteRecorder):
             llm.finish()
     except (LiveLLMError, ActionProtocolError, CassetteError) as error:
@@ -151,6 +190,12 @@ def _run_live(
         console.print(usage.summary())
         llm.close()
     return status
+
+
+def _default_out_name(scenario: Scenario) -> str:
+    if scenario.key == STANDARD_SCENARIO.key:
+        return "events.jsonl"
+    return f"events-{scenario.key}.jsonl"
 
 
 def _event_path(value: str) -> Path:

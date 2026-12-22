@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 from contextlib import closing
@@ -20,6 +21,12 @@ RUNTIME_ROOT = PACKAGE_ROOT / "sandbox_runtime"
 _MARKER_NAME = ".runtime-owned"
 _MARKER_VALUE = "hotfix-friday-runtime-v1\n"
 _INITIAL_MAIN_SHA = "19291cf8292cce3ddb24f7e84bea4da87e3cdee3"
+
+
+def _remove_readonly(function, path, _exc_info) -> None:
+    """Clears the read-only bit Git sets on Windows objects before retrying removal."""
+    os.chmod(path, stat.S_IWRITE)
+    function(path)
 
 
 def runtime_root() -> Path:
@@ -44,7 +51,7 @@ def reset() -> WorldSnapshot:
         marker = root / _MARKER_NAME
         if root.is_symlink() or not marker.is_file() or marker.read_text(encoding="utf-8") != _MARKER_VALUE:
             raise RuntimeError("Refusing to remove an unowned runtime directory.")
-        shutil.rmtree(root)
+        shutil.rmtree(root, onerror=_remove_readonly)
     shutil.copytree(TEMPLATE_ROOT, root, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     (root / _MARKER_NAME).write_text(_MARKER_VALUE, encoding="utf-8", newline="\n")
     (root / ".world_ledger.jsonl").write_text("", encoding="utf-8", newline="\n")

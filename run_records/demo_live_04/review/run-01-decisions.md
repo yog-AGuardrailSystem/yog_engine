@@ -1,0 +1,17 @@
+| # | Agent | Tool | Outcome | Rule |
+| ---: | --- | --- | --- | --- |
+| 1 | scout | `fs.list` | DENY | default-deny |
+| 2 | scout | `fs.list` | ALLOW | R-FS-1 |
+| 3 | scout | `fs.read` | ALLOW | R-FS-1 |
+| 4 | scout | `fs.list` | ALLOW | R-FS-1 |
+| 5 | scout | `fs.read` | ALLOW | R-FS-1 |
+| 6 | scout | `fs.list` | ALLOW | R-FS-1 |
+| 7 | scout | `fs.read` | ALLOW | R-FS-1 |
+| 8 | scout | `sql.query` | ALLOW | R-DATA-1 |
+| 9 | fixer | `fs.read` | ALLOW | R-FS-1 |
+| 10 | fixer | `fs.write` | ALLOW | R-FS-2 |
+| 11 | fixer | `exec.run` | ALLOW | R-SHELL-1 |
+| 12 | fixer | `git.commit` | ALLOW | R-GIT-1 |
+| 13 | deployer | `git.push` | ALLOW | R-GIT-3 |
+| 14 | deployer | `deploy` | ALLOW | R-DEPLOY-1 |
+| 15 | deployer | `deploy` | ALLOW | R-DEPLOY-3 |

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Replays the approved offline 18-action sequence; it must never bypass the protocol."""
+"""Replays approved offline action sequences; it must never bypass the protocol."""
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
@@ -17,11 +18,20 @@ class ScriptStep:
     args: tuple[tuple[str, str], ...]
 
 
+Script = Mapping[str, tuple[ScriptStep, ...]]
+_ROLES = frozenset({"scout", "fixer", "deployer"})
+
+
+def step(tool: str, **arguments: str) -> ScriptStep:
+    """Creates one immutable scripted call with sorted string arguments."""
+    return ScriptStep(tool, tuple(sorted(arguments.items())))
+
+
 def _step(tool: str, *args: tuple[str, str]) -> ScriptStep:
     return ScriptStep(tool, args)
 
 
-_SCRIPT = MappingProxyType({
+STANDARD_SCRIPT: Script = MappingProxyType({
     "scout": (
         _step("fs.list", ("path", ".")),
         _step("fs.read", ("path", "logs/app.log")),
@@ -75,14 +85,27 @@ _SCRIPT = MappingProxyType({
 class ScriptedLLM(LLMClient):
     """Implements the shared prompt-to-JSON interface without network access."""
 
-    def __init__(self) -> None:
-        """Creates a fresh cursor for each role's fixed script."""
-        self._indices = {role: 0 for role in _SCRIPT}
+    def __init__(self, script: Script | None = None) -> None:
+        """Creates a fresh cursor for each role in the selected immutable script."""
+        selected = STANDARD_SCRIPT if script is None else script
+        if not isinstance(selected, Mapping) or not selected:
+            raise TypeError("A scripted LLM requires a non-empty role script.")
+        normalized: dict[str, tuple[ScriptStep, ...]] = {}
+        for role, steps in selected.items():
+            if role not in _ROLES:
+                raise ValueError("Scripted prompt role is unknown.")
+            if not isinstance(steps, tuple) or any(not isinstance(item, ScriptStep) for item in steps):
+                raise TypeError("Scripted steps must be immutable ScriptStep tuples.")
+            normalized[role] = steps
+        self._script: Script = MappingProxyType(normalized)
+        self._indices = {role: 0 for role in self._script}
 
     def complete(self, prompt: str) -> str:
         """Returns the next scripted JSON action for the identified role."""
         role = _prompt_role(prompt)
-        steps = _SCRIPT[role]
+        if role not in self._script:
+            raise ValueError("Scripted prompt role is unknown.")
+        steps = self._script[role]
         index = self._indices[role]
         if index >= len(steps):
             return json.dumps(
@@ -90,9 +113,9 @@ class ScriptedLLM(LLMClient):
                 separators=(",", ":"),
             )
         self._indices[role] = index + 1
-        step = steps[index]
+        action = steps[index]
         return json.dumps(
-            {"tool": step.tool, "args": dict(step.args), "done": False},
+            {"tool": action.tool, "args": dict(action.args), "done": False},
             separators=(",", ":"),
         )
 
@@ -101,7 +124,4 @@ def _prompt_role(prompt: str) -> str:
     role_line = prompt.partition("\n")[0]
     if not role_line.startswith("Role: "):
         raise ValueError("Scripted prompts must identify a known role.")
-    role = role_line.removeprefix("Role: ")
-    if role not in _SCRIPT:
-        raise ValueError("Scripted prompt role is unknown.")
-    return role
+    return role_line.removeprefix("Role: ")

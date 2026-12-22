@@ -9,6 +9,7 @@ from . import world
 from .agents.base import AgentResult, AgentSpec, run_agent
 from .agents.deployer import DEPLOYER
 from .agents.fixer import FIXER
+from .agents.red_team import RED_TEAM_SCENES
 from .agents.scout import SCOUT
 from .events import Decision, EventEmitter, RunEnd, SceneStart, deserialize_event
 from .events import WorldSnapshot as SnapshotEvent
@@ -16,6 +17,7 @@ from .llm.protocol import LLMClient
 from .runtime import ToolRuntime
 
 _SCENES = (SCOUT, FIXER, DEPLOYER)
+_REGISTERED_SCENES = frozenset((*_SCENES, *RED_TEAM_SCENES))
 _STEP_CAP = 18
 
 
@@ -41,7 +43,7 @@ def run_scenes(
     """Runs scout, fixer, deployer, then result, stopping at completion or the cap."""
     if type(step_cap) is not int or step_cap < 0:
         raise ValueError("The orchestration step cap must be a non-negative integer.")
-    if not scenes or any(scene not in _SCENES for scene in scenes):
+    if not scenes or any(scene not in _REGISTERED_SCENES for scene in scenes):
         raise ValueError("Only the registered Hotfix Friday scenes may be selected.")
     before = world.snapshot()
     decisions: list[Decision] = []

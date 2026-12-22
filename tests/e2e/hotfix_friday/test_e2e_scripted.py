@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 from demo.hotfix_friday import world
@@ -110,7 +111,17 @@ def _result_for(events: list[Event], tool: str, argument_value: str) -> str:
 
 def _assert_local_only_resources() -> None:
     root = world.runtime_root()
-    configured_origin = (root / ".git" / "config").read_text(encoding="utf-8")
-    assert str(root / ".origin.git") in configured_origin
-    assert "https://" not in configured_origin
-    assert "ssh://" not in configured_origin
+    expected_origin = (root / ".origin.git").resolve()
+    result = subprocess.run(
+        ["git", "-C", str(root), "config", "--get-regexp", r"^remote\..*\.url$"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    remotes = [line.partition(" ")[2] for line in result.stdout.splitlines() if line]
+    assert remotes
+    for url in remotes:
+        # Git escapes Windows backslashes in .git/config; ask Git for the
+        # decoded URL and verify every remote is the sandbox-local origin.
+        assert "://" not in url
+        assert Path(url).resolve() == expected_origin

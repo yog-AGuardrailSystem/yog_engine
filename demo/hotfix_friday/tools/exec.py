@@ -107,7 +107,7 @@ def _pytest_environment(root: Path) -> dict[str, str]:
         "HOME": str(root),
         "USERPROFILE": str(root),
     }
-    for key in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP"):
+    for key in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA"):
         if key in os.environ:
             environment[key] = os.environ[key]
     return environment

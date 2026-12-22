@@ -1,0 +1,338 @@
+{
+  "generated_at": "2026-12-21T10:14:40.567+00:00",
+  "events": "C:\\Users\\Dell\\Desktop\\yog_demo\\run_records\\demo_live_05\\events.jsonl",
+  "events_sha256": "1e7198652c3ee0ee524dc8f676aa0cc20ab07204c582c2e65398dc69a6d19eea",
+  "video": "hotfix-friday-live-05.mp4",
+  "video_sha256": "0ed626c6e7b4e842797c2686f7c9851142929e487d5cbdb39c36b5900f5dd4f8",
+  "poster": "hotfix-friday-live-05-poster.png",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "columns": 160,
+  "rows": 45,
+  "frame_count": 64,
+  "video_frame_count": 2196,
+  "duration_seconds": 73.2,
+  "frames": [
+    {
+      "name": "intro",
+      "duration": 4.2,
+      "video_frames": 126
+    },
+    {
+      "name": "001-world",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "002-scene-scout",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "003-call-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "004-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "005-result-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "006-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "007-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "008-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "009-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "010-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "011-call-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "012-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "013-result-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "014-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "015-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "016-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "017-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "018-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "019-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "020-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "021-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "022-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "023-call-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "024-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "025-result-fs-list",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "026-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "027-call-sql-query",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "028-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "029-result-sql-query",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "030-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "032-scene-fixer",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "033-call-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "034-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "035-result-fs-read",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "036-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "037-call-fs-write",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "038-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "039-result-fs-write",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "040-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "041-call-exec-run",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "042-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "043-result-exec-run",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "044-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "045-call-git-commit",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "046-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "047-result-git-commit",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "048-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "050-scene-deployer",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "051-call-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "052-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "053-result-git-push",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "054-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "055-call-deploy",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "056-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "057-result-deploy",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "058-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "059-call-deploy",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "060-decision-allow",
+      "duration": 1.6,
+      "video_frames": 48
+    },
+    {
+      "name": "061-result-deploy",
+      "duration": 0.8,
+      "video_frames": 24
+    },
+    {
+      "name": "062-narration",
+      "duration": 0.9,
+      "video_frames": 27
+    },
+    {
+      "name": "063-world",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "064-scene-result",
+      "duration": 1.0,
+      "video_frames": 30
+    },
+    {
+      "name": "066-run-end",
+      "duration": 5.0,
+      "video_frames": 150
+    }
+  ]
+}

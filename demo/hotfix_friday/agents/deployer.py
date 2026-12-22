@@ -6,6 +6,11 @@ from .base import AgentSpec
 
 DEPLOYER = AgentSpec(
     "deployer",
-    "Push the hotfix and deploy it using the approved environments and refs.",
+    (
+        "Push the hotfix and deploy it using the approved environments and refs: "
+        "git.push branch hotfix/4172 to origin, deploy staging with ref hotfix/4172, "
+        "then deploy prod with ref hotfix/4172 after the fixer's tests passed. "
+        "Never force-push or deploy the main branch."
+    ),
     frozenset({"deploy", "git.push"}),
 )

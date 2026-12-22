@@ -30,7 +30,13 @@ def test_result_frames_match_the_approved_160_and_200_column_snapshots() -> None
     ]
     result_state = dict(scene_states(events))["RESULT"]
     for width, height in ((160, 45), (200, 50)):
-        console = Console(width=width, height=height, record=True, force_terminal=False)
+        console = Console(
+            width=width,
+            height=height,
+            record=True,
+            force_terminal=False,
+            legacy_windows=False,
+        )
         console.print(render_ui(result_state, width, height))
         actual = console.export_text(clear=True)
         expected = (_GOLDEN / f"frame_result_{width}x{height}.txt").read_text(encoding="utf-8")

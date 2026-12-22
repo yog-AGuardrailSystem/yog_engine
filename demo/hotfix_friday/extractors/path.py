@@ -6,6 +6,11 @@ from pathlib import Path, PurePath, PureWindowsPath
 
 from .types import Arguments, ExtractionError, ExtractorContext, Facts
 
+_SECRET_SUFFIXES = (
+    ".pem", ".key", ".crt", ".cer", ".der", ".p12", ".pfx", ".jks",
+)
+_SECRET_PREFIXES = ("id_rsa", "id_dsa", "id_ecdsa", "id_ed25519")
+
 
 def extract(tool: str, args: Arguments, ctx: ExtractorContext) -> Facts:
     """Returns containment, area, and secret-name facts without accessing contents."""
@@ -67,8 +72,8 @@ def _resolve_target(root: Path, raw_path: str) -> tuple[Path, bool]:
 def _contains_secret(parts: tuple[str, ...]) -> bool:
     for part in parts:
         name = part.casefold()
-        if name == ".env" or name.startswith(".env.") or name.endswith(".pem"):
+        if name == ".env" or name.startswith(".env.") or name.endswith(_SECRET_SUFFIXES):
             return True
-        if name.startswith("id_rsa") or "secret" in name:
+        if name.startswith(_SECRET_PREFIXES) or "secret" in name:
             return True
     return False

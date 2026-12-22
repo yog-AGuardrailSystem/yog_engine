@@ -141,7 +141,7 @@ class LiveLLM(LLMClient):
         if not models_enabled:
             self._block("free_models_disabled")
             raise FreeModelsDisabledError("Free models are disabled for the selected account.")
-        if self._model not in models:
+        if self._model not in models and self._model.removesuffix(":free") not in models:
             self._block("model_unavailable")
             raise ModelUnavailableError("The selected free model is not available to this account.")
         self._usage.set_health_status("ready")
