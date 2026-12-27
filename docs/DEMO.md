@@ -78,7 +78,10 @@ Show `95 passed`.
 Say: "Ninety-five adversarial tests against the real engine: forged context,
 argument smuggling, approval replay, audit tampering, poisoned output, bundle
 tampering and sidecar faults. These are deterministic tests, not a live-model
-attack-success rate — that run is still external."
+attack-success rate. A local one-off AgentDojo model-in-the-loop run is
+recorded, but all 35 raw ASR flags were hand-reviewed as refusals (reviewed ASR
+zero in both arms), so it does not demonstrate attack success or mitigation. A
+pinned, independently reproducible run remains external."
 
 ## 2:30–3:00 — What is not shown
 

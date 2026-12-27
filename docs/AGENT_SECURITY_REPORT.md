@@ -308,7 +308,12 @@ Implemented and tested on this branch:
 
 Not done, and not claimed:
 
-- Live LLM-in-the-loop ASR. Needs an API key and model budget.
+- A pinned, independently reproducible or repeated live-model ASR evaluation. A
+  local one-off AgentDojo v1.2.2 model-in-the-loop run is recorded under
+  `benchmarks/agent_security/results/live_runs/` (949 pairs per arm; reviewed
+  ASR 0 in both arms because all 35 raw ASR flags were hand-reviewed as
+  refusals, so it demonstrates neither attack success nor mitigation). Its
+  frozen source snapshot and raw traces are not on `main`.
 - Native C temporal/sequence operators and VM history buffers.
 - VM-level taint propagation; the host projects the facts today, and the
   benchmark now exercises that path.
