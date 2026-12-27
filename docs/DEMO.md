@@ -1,9 +1,10 @@
 # Demo Script (3 minutes)
 
-**Status: script only; the video has not been recorded (issue #45).** This is a
-shot-by-shot plan so the recording is a fill-in, not a new design. It uses only
-the deterministic engine and the offline red-team suite; no model, API key or
-network is needed.
+**Status: recording script; issue #45 remains open.** Five curated local demo
+recordings are catalogued in [`../presentation/demo-recordings/README.md`](../presentation/demo-recordings/README.md).
+They are separate from this complete shot-by-shot script and do not replace the
+blocked demo code/tests integration. The script uses only the deterministic
+engine and offline red-team suite; no model, API key or network is needed.
 
 ## Before recording
 
@@ -98,4 +99,4 @@ End on the repository URL.
 - [ ] The "not shown" segment is included; do not cut it for time.
 - [ ] No token, `.env`, key or customer data appears in any frame.
 
-When recorded, put the URL here and in `README.md`, and close issue #45.
+When the complete scripted demo and its code/tests integration are finished, link that recording here and in `README.md`. Do not close issue #45 based on the curated media files alone; the integration remains separately blocked by the seed-SHA failure and CI failure.
