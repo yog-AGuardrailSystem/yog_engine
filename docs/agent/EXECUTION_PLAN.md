@@ -82,6 +82,11 @@ Known environment fact: if `cmake` or the C compiler is missing from `PATH`,
 Visual Studio developer environment and add CMake to `PATH` before running
 the gate; do not treat a missing tool as a pass.
 
+Integrity baseline note: on Windows, `integrity.py` reported two
+`test disappeared` violations for path-parameterized `test_claude_hook.py` IDs
+even though the collected test count stayed 1455 -> 1455. Treat this as a
+tooling bug to issue for the owner, not as a reason to bypass integrity.
+
 ## Owner decisions and setup needed before parallel coding
 
 - Protect `main` as in `docs/agent/OWNER_GUIDE.md` (PR required, code-owner
