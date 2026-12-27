@@ -5,6 +5,19 @@ Baseline: commit `8fa72ec` (`feat/final-presentation-thesis`, containing the mer
 main work and the 1.0 candidate code). This is an assessment, not an
 implementation plan commit; no existing file was changed for it.
 
+> **Status update 2026-12-28:** current `main` is `ca46b43`; the agent kit is
+> installed on `chore/agent-kit` at `47079be`. `8fa72ec` is on a divergent
+> branch and is not an ancestor of current `main`/`chore/agent-kit`, so this
+> assessment is a historical baseline, not a diff against current main. The
+> Windows `verify.py quick` gate passed at `47079be` (1,451 passed, 5 allowed
+> skips; evidence in `evidence/verify-quick-47079bedc9e31fc61484ffacbfe77751da1e68db.json`);
+> Linux/macOS `full` and L7-L9 remain unverified. The live AgentDojo `v1.2.2`
+> primary run in local `yog_demo` artifacts (949 pairs/arm, model
+> `deepseek-v4.1-flash:free`) produced guarded utility 831/949 vs unguarded
+> 869/949 and reviewed ASR 0/949 in both arms; it is not evidence of ASR
+> mitigation and does not close U14/#62. See
+> `docs/agent/EXECUTION_PLAN.md` and `docs/agent/reports/2026-12-28.md`.
+
 Evidence used: the repository source, specifications, test/CI configuration and
 verification documents, plus public competitor documentation through December
 2026. Competitor capabilities are described from public material and were not

@@ -4,6 +4,12 @@ Baseline observed on main `d671adb` (Linux): 11/11 ctest with ASan+UBSan; 1451 P
 5 allowed skips; ABI check and all five oracle scripts passed. Without a built engine, pytest still exits 0
 with 94 skips, so **a plain green pytest run proves nothing**. Use the gate.
 
+Latest recorded verification (2026-12-28): `verify.py quick` on Windows at
+`47079be` passed: 11/11 ctest, all five oracles, 1,451 Python tests passed,
+5 allowed skips, 0 unexpected skips. Evidence:
+`evidence/verify-quick-47079bedc9e31fc61484ffacbfe77751da1e68db.json`.
+Linux/macOS and `verify.py full` have not been rerun for this branch.
+
 | Level | What | Required when |
 | --- | --- | --- |
 | L0 | warnings-as-errors build, ABI check | every change |

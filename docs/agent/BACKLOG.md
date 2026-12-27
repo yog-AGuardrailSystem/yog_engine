@@ -3,6 +3,20 @@
 The lead turns each row into GitHub issues (PR-sized), creating them with `gh issue create`.
 Item definitions and acceptance signals: `docs/UPGRADE_ASSESSMENT.md` sections 5 and 8.
 
+## Status and execution plan (2026-12-28)
+
+- Phase 0 issues have **not** been created yet: `gh` is unavailable in the
+  current Windows environment and the owner/bot setup is not visible.
+- Workstream split, parallelization limits and verification contract are in
+  `docs/agent/EXECUTION_PLAN.md`; the session report is
+  `docs/agent/reports/2026-12-28.md`.
+- Windows `verify.py quick` passed on `47079be` (1,451 passed, 5 allowed
+  skips); Linux/macOS `full` and L7-L9 remain unverified.
+- P0-1/P0-7 must re-baseline the assessment: `8fa72ec` is not an ancestor of
+  current `main`/`chore/agent-kit`.
+- U14/#62 remains open: the `v1.2.2` primary run has reviewed ASR 0 in both
+  arms and does not demonstrate mitigation.
+
 ## Phase 0, start here
 | Issue | Acceptance |
 | --- | --- |
