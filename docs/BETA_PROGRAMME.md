@@ -13,7 +13,7 @@ This kit defines the onboarding, verification, and exit criteria for external be
 
 - [ ] Sidecar deployed as non-root (`10001:10001`) with `--read-only` rootfs and writable `/tmp` + `/audit`.
 - [ ] Signed policy bundle loaded and verified at startup (`/v1/policy` returns expected `policy_hash`).
-- [ ] Audit log chain verified with `python -m yog_platform audit verify <path>`.
+- [ ] Audit log chain verified with `python -m yog_platform audit verify <path>` (optionally with `--expected-count N` and `--expected-last-hash HASH` to detect tail truncation).
 - [ ] Framework adapter (HTTP Gateway, MCP proxy, LangChain, OpenAI Agents, or Claude SDK hook) tested end-to-end.
 - [ ] Baseline latency (`yog_decision_seconds`) and error counters (`yog_engine_errors_total`, `yog_audit_failures_total`) confirmed nominal.
 
