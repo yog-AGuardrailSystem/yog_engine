@@ -67,20 +67,22 @@ sys.path.insert(0, str(Path(__file__).parent))
 from test_gateway import TOOLS  # noqa: E402
 
 
-_INTEGRATION_DIR = str(ROOT / "tests" / "integration")
-if _INTEGRATION_DIR not in sys.path:
-    sys.path.insert(0, _INTEGRATION_DIR)
-from _support import engine_required, find_yogc, require_yogc  # noqa: E402
+def _load_support():
+    integration_dir = str(ROOT / "tests" / "integration")
+    if integration_dir not in sys.path:
+        sys.path.insert(0, integration_dir)
+    import _support
 
-YOGC = find_yogc()
-pytestmark = pytest.mark.skipif(
-    YOGC is None and not engine_required(),
-    reason="no usable yogc executable (build yog/ or set YOGC)",
-)
+    return _support
+
+
+_support = _load_support()
+find_yogc = _support.find_yogc
+require_yogc = _support.require_yogc
 
 
 def _yogc() -> str:
-    return YOGC if YOGC is not None else require_yogc()
+    return require_yogc()
 
 
 def _request(path: str) -> dict:

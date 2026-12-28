@@ -15,7 +15,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests" / "integration"))
 
-from _support import require_yogc  # noqa: E402
+def _load_require_yogc():
+    from _support import require_yogc
+
+    return require_yogc
 
 GATEWAY_POLICY = (ROOT / "examples" / "ai_guardrails" / "v2_gateway.yog").read_text(encoding="utf-8")
 
@@ -59,7 +62,7 @@ class Clock:
 
 @pytest.fixture(scope="session")
 def yogc() -> str:
-    return require_yogc()
+    return _load_require_yogc()()
 
 
 @pytest.fixture

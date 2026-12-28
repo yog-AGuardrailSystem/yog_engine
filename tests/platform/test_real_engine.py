@@ -15,16 +15,18 @@ from yog_platform.pdp import ReferencePDP
 ROOT = Path(__file__).resolve().parents[2]
 POLICY_PATH = ROOT / "examples" / "ai_guardrails" / "v2_gateway.yog"
 
-_INTEGRATION_DIR = str(ROOT / "tests" / "integration")
-if _INTEGRATION_DIR not in sys.path:
-    sys.path.insert(0, _INTEGRATION_DIR)
-from _support import engine_required, find_yogc, require_yogc  # noqa: E402
+def _load_support():
+    integration_dir = str(ROOT / "tests" / "integration")
+    if integration_dir not in sys.path:
+        sys.path.insert(0, integration_dir)
+    import _support
 
-YOGC = find_yogc()
-pytestmark = pytest.mark.skipif(
-    YOGC is None and not engine_required(),
-    reason="no usable yogc executable (build yog/ or set YOGC)",
-)
+    return _support
+
+
+_support = _load_support()
+find_yogc = _support.find_yogc
+require_yogc = _support.require_yogc
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_gateway import TOOLS  # noqa: E402
@@ -32,8 +34,7 @@ from test_gateway import TOOLS  # noqa: E402
 
 @pytest.fixture(scope="module")
 def engines():
-    executable = YOGC if YOGC is not None else require_yogc()
-    real = YogcEngine(executable, str(POLICY_PATH))
+    real = YogcEngine(require_yogc(), str(POLICY_PATH))
     reference = ReferencePDP(POLICY_PATH.read_text(encoding="utf-8"))
     yield real, reference
     real.close()
@@ -75,8 +76,7 @@ def test_c_engine_and_reference_agree_on_gateway_requests(engines, stage, tainte
 
 def test_gateway_enforces_with_the_c_engine(tmp_path):
     ran = []
-    executable = YOGC if YOGC is not None else require_yogc()
-    gateway = Gateway(YogcEngine(executable, str(POLICY_PATH)), tools=TOOLS, env={"stage": "dev"},
+    gateway = Gateway(YogcEngine(require_yogc(), str(POLICY_PATH)), tools=TOOLS, env={"stage": "dev"},
                       downstream=lambda t, a: ran.append(t) or "ok", clock=lambda: 1_700_000_000)
     ok = gateway.call_tool("a", "read_file", {"path": "/workspace/x"})
     assert ok["status"] == "denied"             # the C engine result has no `audit` handler configured -> refused

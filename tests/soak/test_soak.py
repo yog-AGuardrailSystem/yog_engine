@@ -14,13 +14,16 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "tests" / "integration"))
 
 from _rss import current_rss_bytes  # noqa: E402
-from _support import require_yogc  # noqa: E402
+def _load_require_yogc():
+    from _support import require_yogc
+
+    return require_yogc
 from soak import SOAK_POLICY, _make_gateway, run_soak  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def yogc():
-    return require_yogc()
+    return _load_require_yogc()()
 
 
 @pytest.fixture

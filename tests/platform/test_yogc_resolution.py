@@ -8,16 +8,24 @@ import sys
 from pathlib import Path
 
 import pytest
+from _pytest.outcomes import Skipped
 
 ROOT = Path(__file__).resolve().parents[2]
 INTEGRATION_DIR = ROOT / "tests" / "integration"
 PLATFORM_DIR = ROOT / "tests" / "platform"
-if str(INTEGRATION_DIR) not in sys.path:
-    sys.path.insert(0, str(INTEGRATION_DIR))
-if str(PLATFORM_DIR) not in sys.path:
-    sys.path.insert(0, str(PLATFORM_DIR))
 
-import _support  # noqa: E402
+
+def _load_support():
+    if str(INTEGRATION_DIR) not in sys.path:
+        sys.path.insert(0, str(INTEGRATION_DIR))
+    if str(PLATFORM_DIR) not in sys.path:
+        sys.path.insert(0, str(PLATFORM_DIR))
+    import _support as support_mod
+
+    return support_mod
+
+
+_support = _load_support()
 
 
 def _exe_name() -> str:
@@ -136,7 +144,7 @@ def test_require_yogc_skips_when_not_required(tmp_path, monkeypatch, env_var, va
     monkeypatch.setenv(env_var, value)
 
     assert _support.engine_required() is False
-    with pytest.raises(pytest.skip.Exception):
+    with pytest.raises(Skipped):
         _support.require_yogc()
 
 
@@ -145,7 +153,7 @@ def test_require_yogc_skips_when_env_unset(tmp_path, monkeypatch):
     monkeypatch.setattr(_support, "ROOT", tmp_path)
 
     assert _support.engine_required() is False
-    with pytest.raises(pytest.skip.Exception):
+    with pytest.raises(Skipped):
         _support.require_yogc()
 
 

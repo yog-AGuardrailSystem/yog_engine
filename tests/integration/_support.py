@@ -74,14 +74,15 @@ def require_yogc() -> str:
 
     executable = find_yogc()
     if executable is None:
-        explicit = os.environ.get("YOGC")
-        if explicit:
-            reason = f"YOGC is set to {explicit} but is not a usable yogc executable"
-        else:
-            reason = "no usable yogc executable (build yog/ or set YOGC)"
         if engine_required():
+            explicit = os.environ.get("YOGC")
+            reason = (
+                f"YOGC is set to {explicit} but is not a usable yogc executable"
+                if explicit
+                else "no usable yogc executable (build yog/ or set YOGC)"
+            )
             pytest.fail(f"{reason} (engine required by CI or YOG_REQUIRE_ENGINE)", pytrace=False)
-        pytest.skip(reason)
+        pytest.skip("no usable yogc executable (build yog/ or set YOGC)")
     return executable
 
 
