@@ -1,19 +1,29 @@
 # End-to-End (L7) Tests
 
-Run with:
+This directory holds the P0-10 end-to-end test skeleton.
+
+## Run
 
 ```bash
-python -m pytest tests/e2e/
+python -m pytest tests/e2e/ -v
 ```
 
-## `yogc` resolution
+What `test_e2e_sidecar.py` does:
 
-`tests/e2e/test_e2e_sidecar.py` starts a real `python -m yog_platform serve`
-process and exercises `/healthz`, `/v1/check` (`ALLOW`, `DENY`,
-`REQUIRE_APPROVAL`), and audit log verification.
+1. Generates an Ed25519 keypair and builds a signed v2 policy bundle via
+   `python -m yog_platform bundle keygen` and `bundle build`.
+2. Starts a real `python -m yog_platform serve` subprocess on a free localhost
+   port and waits for `GET /healthz` to return `200`.
+3. Sends real v2 `POST /v1/check` requests and verifies `ALLOW`, `DENY`, and
+   `REQUIRE_APPROVAL` decisions.
+4. Verifies the written `audit.jsonl` hash chain (`yog_platform.audit.verify`)
+   and confirms all three decisions are recorded in order.
+5. Shuts down the sidecar subprocess cleanly.
 
-- If a built `yogc` binary is available via `YOGC`, on `PATH`, or under
-  `yog/build*/yogc[.exe]`, it is used directly.
-- Otherwise, the test creates a temporary wrapper around
-  `tests/platform/fake_yogc.py` so the full sidecar HTTP, bundle, and audit
-  pipeline can still be verified end-to-end.
+## `yogc` Requirement
+
+These tests **never** fall back to a fake/mock engine. They locate a real
+built `yogc` via `tests/integration/_support.py:require_yogc()` (set `YOGC` or
+build `yog/build*/yogc[.exe]`). On a machine with no built `yogc`, pytest skips
+with an explicit message unless `CI` or `YOG_REQUIRE_ENGINE` requires a real
+engine.
