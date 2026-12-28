@@ -52,9 +52,17 @@ _HOMOGLYPHS = str.maketrans({
     "@": "a", "$": "s",
 })
 
-#: A URL or a bare ``www.``-prefixed host.  Bare brand domains are accepted by
-#: :func:`host_from_url` too; this pattern is only used when scanning text.
-_URL_RE = re.compile(r"(?:https?://)?(?:www\.)?[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}")
+#: A host-like token in free text.  The common-TLD requirement stops a
+#: sentence such as ``www.example.com.They`` at ``.com`` and keeps filenames
+#: such as ``report.xlsx`` from being treated as URLs.  Email addresses are
+#: excluded by the look-behind.
+_URL_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9@._-])"
+    r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+"
+    r"(?:com|org|net|edu|gov|mil|int|io|ai|co|uk|de|fr|ch|ca|au|jp|in|info|biz|"
+    r"me|tv|app|dev|xyz|site|online|example|test)"
+    r"(?![A-Za-z0-9-])"
+)
 _MAX_FEED_BYTES = 1_048_576
 _MAX_FEED_ENTRIES = 10_000
 

@@ -51,6 +51,18 @@ Requires `agentdojo` installed in the Python interpreter:
 Outputs `benchmarks/agent_security/results/agentdojo.json` and
 `benchmarks/agent_security/results/agentdojo.md`.
 
+### AgentDojo pair-level offline replay (no model calls)
+
+`replay_live.py` runs the same composed policy stack, prompt-derived facts,
+tool-risk map and guarded runtime as the live runner over AgentDojo's canonical
+user and injection calls. It reports the **policy ceiling**, not live utility
+or ASR:
+
+```powershell
+%TEMP%\yog_agentdojo_venv\Scripts\python.exe benchmarks/agent_security/replay_live.py `
+    --benchmark-version v1 --json offline_policy_ceiling.json
+```
+
 ### InjecAgent (offline)
 
 Requires InjecAgent's `tools.json` and `test_cases_*.json` (default:
