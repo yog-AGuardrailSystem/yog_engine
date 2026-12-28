@@ -19,9 +19,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 _INTEGRATION_DIR = str(ROOT / "tests" / "integration")
-if _INTEGRATION_DIR not in sys.path:
-    sys.path.insert(0, _INTEGRATION_DIR)
-from _support import require_yogc  # noqa: E402
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 E2E_POLICY = """version 2
 input arg(text, any)
@@ -46,7 +44,7 @@ def _http_json(url: str, payload: dict | None = None) -> tuple[int, dict]:
     headers = {"Content-Type": "application/json"} if data is not None else {}
     req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data is not None else "GET")
     try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
+        with _NO_PROXY_OPENER.open(req, timeout=5) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         return exc.code, json.loads(exc.read().decode("utf-8"))
@@ -84,6 +82,10 @@ def sidecar_env(tmp_path: Path):
         text=True,
     )
 
+    if _INTEGRATION_DIR not in sys.path:
+        sys.path.insert(0, _INTEGRATION_DIR)
+    from _support import require_yogc
+
     yogc_bin = require_yogc()
     port = _free_port()
     proc = subprocess.Popen(
@@ -103,34 +105,39 @@ def sidecar_env(tmp_path: Path):
     )
 
     base_url = f"http://127.0.0.1:{port}"
-    deadline = time.monotonic() + 10.0
-    ready = False
-    while time.monotonic() < deadline:
-        if proc.poll() is not None:
-            stdout, stderr = proc.communicate()
-            pytest.fail(f"yog_platform serve exited early ({proc.returncode}):\n{stdout}\n{stderr}")
-        try:
-            status, _ = _http_json(f"{base_url}/healthz")
-            if status == 200:
-                ready = True
-                break
-        except (urllib.error.URLError, ConnectionError, OSError):
-            time.sleep(0.1)
-
-    if not ready:
-        proc.kill()
-        stdout, stderr = proc.communicate()
-        pytest.fail(f"yog_platform serve did not become healthy:\n{stdout}\n{stderr}")
-
     try:
+        deadline = time.monotonic() + 10.0
+        ready = False
+        while time.monotonic() < deadline:
+            if proc.poll() is not None:
+                stdout, stderr = proc.communicate(timeout=5)
+                pytest.fail(f"yog_platform serve exited early ({proc.returncode}):\n{stdout}\n{stderr}")
+            try:
+                status, _ = _http_json(f"{base_url}/healthz")
+                if status == 200:
+                    ready = True
+                    break
+            except (urllib.error.URLError, ConnectionError, OSError):
+                time.sleep(0.1)
+
+        if not ready:
+            proc.kill()
+            stdout, stderr = proc.communicate(timeout=5)
+            pytest.fail(f"yog_platform serve did not become healthy:\n{stdout}\n{stderr}")
+
         yield base_url, audit_path
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait(timeout=5)
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate(timeout=5)
+        else:
+            for stream in (proc.stdout, proc.stderr):
+                if stream is not None and not stream.closed:
+                    stream.close()
 
 
 def test_e2e_decisions_and_audit(sidecar_env):

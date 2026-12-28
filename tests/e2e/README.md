@@ -25,5 +25,6 @@ What `test_e2e_sidecar.py` does:
 These tests **never** fall back to a fake/mock engine. They locate a real
 built `yogc` via `tests/integration/_support.py:require_yogc()` (set `YOGC` or
 build `yog/build*/yogc[.exe]`). On a machine with no built `yogc`, pytest skips
-with an explicit message unless `CI` or `YOG_REQUIRE_ENGINE` requires a real
-engine.
+with an explicit message; `tools/gates/verify.py` fails on unexpected skips.
+(P0-2 adds `CI` / `YOG_REQUIRE_ENGINE` hard-failure enforcement on a separate
+branch.)
