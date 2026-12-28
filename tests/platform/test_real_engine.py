@@ -2,10 +2,7 @@
 
 Skipped when no usable `yogc` exists.  Set YOGC to a path, or build `yog/build*/yogc`.  CI builds it.
 """
-import glob
 import json
-import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -18,22 +15,16 @@ from yog_platform.pdp import ReferencePDP
 ROOT = Path(__file__).resolve().parents[2]
 POLICY_PATH = ROOT / "examples" / "ai_guardrails" / "v2_gateway.yog"
 
-
-def find_yogc():
-    candidates = [os.environ.get("YOGC")] + sorted(glob.glob(str(ROOT / "yog" / "build*" / ("yogc.exe" if os.name == "nt" else "yogc"))))
-    for path in candidates:
-        if not path or not Path(path).exists():
-            continue
-        try:
-            if subprocess.run([path, "--version"], capture_output=True, timeout=20).returncode == 0:
-                return path
-        except (OSError, subprocess.SubprocessError):
-            continue
-    return None
-
+_INTEGRATION_DIR = str(ROOT / "tests" / "integration")
+if _INTEGRATION_DIR not in sys.path:
+    sys.path.insert(0, _INTEGRATION_DIR)
+from _support import engine_required, find_yogc, require_yogc  # noqa: E402
 
 YOGC = find_yogc()
-pytestmark = pytest.mark.skipif(YOGC is None, reason="no usable yogc executable (build yog/ or set YOGC)")
+pytestmark = pytest.mark.skipif(
+    YOGC is None and not engine_required(),
+    reason="no usable yogc executable (build yog/ or set YOGC)",
+)
 
 sys.path.insert(0, str(Path(__file__).parent))
 from test_gateway import TOOLS  # noqa: E402
@@ -41,7 +32,8 @@ from test_gateway import TOOLS  # noqa: E402
 
 @pytest.fixture(scope="module")
 def engines():
-    real = YogcEngine(YOGC, str(POLICY_PATH))
+    executable = YOGC if YOGC is not None else require_yogc()
+    real = YogcEngine(executable, str(POLICY_PATH))
     reference = ReferencePDP(POLICY_PATH.read_text(encoding="utf-8"))
     yield real, reference
     real.close()
@@ -83,7 +75,8 @@ def test_c_engine_and_reference_agree_on_gateway_requests(engines, stage, tainte
 
 def test_gateway_enforces_with_the_c_engine(tmp_path):
     ran = []
-    gateway = Gateway(YogcEngine(YOGC, str(POLICY_PATH)), tools=TOOLS, env={"stage": "dev"},
+    executable = YOGC if YOGC is not None else require_yogc()
+    gateway = Gateway(YogcEngine(executable, str(POLICY_PATH)), tools=TOOLS, env={"stage": "dev"},
                       downstream=lambda t, a: ran.append(t) or "ok", clock=lambda: 1_700_000_000)
     ok = gateway.call_tool("a", "read_file", {"path": "/workspace/x"})
     assert ok["status"] == "denied"             # the C engine result has no `audit` handler configured -> refused

@@ -8,10 +8,15 @@ from yog_platform.delegation import DelegationError, Principal, effective_scopes
 from yog_platform.gateway import Gateway
 from yog_platform.pdp import ReferencePDP
 
+ROOT = Path(__file__).resolve().parents[2]
+_INTEGRATION_DIR = str(ROOT / "tests" / "integration")
+if _INTEGRATION_DIR not in sys.path:
+    sys.path.insert(0, _INTEGRATION_DIR)
+from _support import engine_required, require_yogc  # noqa: E402
+
 sys.path.insert(0, str(Path(__file__).parent))
 from test_real_engine import YOGC  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2]
 POLICY = (ROOT / "examples" / "ai_guardrails" / "delegation.yog").read_text(encoding="utf-8")
 
 ROOT_AGENT = Principal("planner", frozenset({"files:read", "files:write", "mail:send"}), on_behalf_of="alice")
@@ -80,10 +85,11 @@ def test_an_agent_cannot_forge_delegation_facts_through_tool_arguments(pdp):
     assert [f for f in request["facts"] if f["predicate"] == "has_scope"] == [{"predicate": "has_scope", "args": ["reader", "files:read"]}]
 
 
-@pytest.mark.skipif(YOGC is None, reason="no usable yogc")
+@pytest.mark.skipif(YOGC is None and not engine_required(), reason="no usable yogc")
 def test_the_c_engine_agrees_with_the_reference(pdp, tmp_path):
     from yog_platform.engine import make_engine
-    c_engine = make_engine(POLICY, str(tmp_path), yogc_path=YOGC)
+    executable = YOGC if YOGC is not None else require_yogc()
+    c_engine = make_engine(POLICY, str(tmp_path), yogc_path=executable)
     principals = {"planner": ROOT_AGENT, "helper": HELPER, "reader": READER}
     ref_gw, c_gw = gateway(pdp, principals), gateway(c_engine, principals)
     try:

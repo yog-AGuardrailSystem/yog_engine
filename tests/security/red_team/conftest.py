@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests" / "integration"))
 
-from _support import find_yogc  # noqa: E402
+from _support import require_yogc  # noqa: E402
 
 GATEWAY_POLICY = (ROOT / "examples" / "ai_guardrails" / "v2_gateway.yog").read_text(encoding="utf-8")
 
@@ -59,10 +59,7 @@ class Clock:
 
 @pytest.fixture(scope="session")
 def yogc() -> str:
-    executable = find_yogc()
-    if executable is None:
-        pytest.skip("no usable yogc executable (build yog/ or set YOGC)")
-    return executable
+    return require_yogc()
 
 
 @pytest.fixture
