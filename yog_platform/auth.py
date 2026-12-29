@@ -172,11 +172,12 @@ class AuthConfig:
     ):
         self._lock = threading.Lock()
         self._token_file = token_file
+        self._static_tokens: tuple[TokenEntry, ...] = tuple(tokens)
         if token_file is not None:
             loaded = load_tokens_from_file(token_file)
-            self._tokens: tuple[TokenEntry, ...] = tuple(tokens) + loaded
+            self._tokens: tuple[TokenEntry, ...] = self._static_tokens + loaded
         else:
-            self._tokens = tuple(tokens)
+            self._tokens = self._static_tokens
         self.require_auth_for_check = bool(require_auth_for_check)
         self.mtls_enabled = bool(mtls_enabled)
         self.allowed_client_cns = frozenset(allowed_client_cns) if allowed_client_cns else None
@@ -192,8 +193,8 @@ class AuthConfig:
             raise AuthConfigError("cannot reload tokens: no token_file configured")
         new_tokens = load_tokens_from_file(self._token_file)
         with self._lock:
-            self._tokens = new_tokens
-        return len(new_tokens)
+            self._tokens = self._static_tokens + new_tokens
+        return len(self._tokens)
 
     def authorize(
         self,
@@ -213,9 +214,10 @@ class AuthConfig:
         # 1. Check bearer token when provided.
         if auth_header is not None:
             scheme, _, credential = auth_header.partition(" ")
-            if scheme.lower() != "bearer" or not credential or " " in credential.strip():
+            stripped = credential.strip()
+            if scheme.lower() != "bearer" or not stripped or " " in stripped:
                 return False, 401, "invalid authorization header", None
-            candidate_hash = _sha256_hex(credential.strip())
+            candidate_hash = _sha256_hex(stripped)
             matched: Optional[TokenEntry] = None
             with self._lock:
                 tokens = self._tokens

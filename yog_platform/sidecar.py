@@ -271,6 +271,12 @@ def make_server(
         # for the client's delayed ACK (~40 ms on Linux).  Found by the A3-2 service sweep.
         disable_nagle_algorithm = True
 
+        def setup(self):
+            if ssl_context is not None and hasattr(self.request, "do_handshake"):
+                self.request.settimeout(5.0)
+                self.request.do_handshake()
+            super().setup()
+
         def log_message(self, *args):                              # keep request values out of stderr
             pass
 
@@ -299,16 +305,24 @@ def make_server(
             if allowed:
                 return True
             sidecar.metrics.inc("auth_denied")
+            self.close_connection = True
             if status == 401:
                 self.send_response(401)
                 self.send_header("WWW-Authenticate", 'Bearer realm="yog-sidecar"')
                 payload = json.dumps({"decision": "DENY", "error": {"message": reason}}).encode("utf-8")
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(payload)
             else:
-                self._send(status, {"decision": "DENY", "error": {"message": reason}})
+                payload = json.dumps({"decision": "DENY", "error": {"message": reason}}).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(payload)
             return False
 
         def _send(self, status: int, payload, content_type: str = "application/json") -> None:
@@ -368,7 +382,11 @@ def make_server(
 
     server = ThreadingHTTPServer((host, port), Handler)
     if ssl_context is not None:
-        server.socket = ssl_context.wrap_socket(server.socket, server_side=True)
+        server.socket = ssl_context.wrap_socket(
+            server.socket,
+            server_side=True,
+            do_handshake_on_connect=False,
+        )
     return server
 
 
