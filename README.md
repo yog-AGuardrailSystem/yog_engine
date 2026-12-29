@@ -179,6 +179,13 @@ YOGC=$PWD/yog/build/yogc python -m pytest tests/security/red_team tests/soak -q
 YOGC=$PWD/yog/build/yogc python tests/soak/soak.py --iterations 2000 --threads 4
 ```
 
+The claim-verdict gate (`python tools/claims_gate.py`, also executed in the Python test job) checks that
+[`docs/CLAIMS_VERIFICATION.md`](docs/CLAIMS_VERIFICATION.md) has a non-placeholder verdict for all six
+decision-contract claims, that this README does not use the four denylist phrases without naming a limit, and that the
+frozen C ABI and version manifests match. It prints the external gates it cannot satisfy (#38, #47, #48, #49)
+separately and exits non-zero only for repository-controlled failures; it does not prove the claims or close those
+external gates.
+
 **What this is not:** there is no machine-checked proof of the decision laws. Cedar's team proves its authorizer in Lean;
 YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](docs/SPEC.md), Appendix A). See
 [`docs/CORRECTNESS.md`](docs/CORRECTNESS.md) and [`docs/SECURITY.md`](docs/SECURITY.md).
@@ -244,7 +251,7 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 ## Benchmarks
 
 The suite separates cold, load, warm and persistent-service boundaries, compares engines only inside the same language
-runtime, and checks every decision against an independent oracle. On the feature-matched corpus YOG was faster than Casbin
+runtime, and checks every decision against an independent oracle. On the feature-matched corpus only, YOG was faster than Casbin
 and the OPA Go SDK in-process, but **Cedar was much faster on large deny and join workloads**, and OPA prepares a large
 policy faster than YOG compiles it. No general superiority is claimed. See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
 
