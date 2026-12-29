@@ -1,4 +1,3 @@
-
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
@@ -6,12 +5,22 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "yog-engine"
 version = "1.0.0"
-description = "A lightweight deterministic policy engine for AI-agent tool calls"
+description = "Deterministic policy engine reference interpreter and platform CLI for AI-agent tool calls"
 readme = "README.md"
 requires-python = ">=3.10"
-license = "Apache-2.0"
+license = {text = "Apache-2.0"}
 dependencies = []
 
+[project.scripts]
+yog-platform = "yog_platform.cli:main"
+
+[project.urls]
+Repository = "https://github.com/yog-AGuardrailSystem/yog_engine"
+
 [tool.setuptools]
-package-dir = {"" = "reference"}
+packages = ["yog_platform"]
 py-modules = ["yog_ref"]
+
+[tool.setuptools.package-dir]
+yog_platform = "yog_platform"
+"" = "reference"
