@@ -16,8 +16,10 @@ def test_root_pyproject_packages_yog_platform_and_yog_ref():
     assert project["scripts"]["yog-platform"] == "yog_platform.cli:main"
 
     setuptools_cfg = data["tool"]["setuptools"]
-    assert "yog_platform" in setuptools_cfg["packages"]
+    for pkg in ("yog_platform", "yog_platform.adapters", "yog_platform.extractors"):
+        assert pkg in setuptools_cfg["packages"]
     assert "yog_ref" in setuptools_cfg["py-modules"]
+    assert project["license"] == "Apache-2.0"
 
 
 def test_binding_pyproject_metadata_is_consistent():

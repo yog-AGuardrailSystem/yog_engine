@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Deterministic policy engine reference interpreter and platform CLI for AI-agent tool calls"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
 dependencies = []
 
 [project.scripts]
@@ -18,9 +18,11 @@ yog-platform = "yog_platform.cli:main"
 Repository = "https://github.com/yog-AGuardrailSystem/yog_engine"
 
 [tool.setuptools]
-packages = ["yog_platform"]
+packages = ["yog_platform", "yog_platform.adapters", "yog_platform.extractors"]
 py-modules = ["yog_ref"]
 
 [tool.setuptools.package-dir]
 yog_platform = "yog_platform"
+"yog_platform.adapters" = "yog_platform/adapters"
+"yog_platform.extractors" = "yog_platform/extractors"
 "" = "reference"
