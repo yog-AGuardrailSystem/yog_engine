@@ -80,9 +80,13 @@ def main() -> int:
                      "--collect-only", "-q", "-p", "no:cacheprovider"], folder)
             if r.returncode not in (0, 5):
                 fail.append(f"test collection failed in {folder.name}:\n{r.stdout[-2000:]}")
-            # Parametrized ids can contain the checkout path; normalize it.
-            return {l.replace(str(folder), "<repo>").replace(folder.as_posix(), "<repo>")
-                    for l in r.stdout.splitlines() if "::" in l}
+            # Parametrized ids can contain the checkout path; normalize it (including escaped backslashes on Windows)
+            return {
+                l.replace(str(folder).replace("\\", "\\\\"), "<repo>")
+                 .replace(str(folder), "<repo>")
+                 .replace(folder.as_posix(), "<repo>")
+                for l in r.stdout.splitlines() if "::" in l
+            }
 
         before, after = collect(old), collect(new)
         for test in sorted(before - after):
