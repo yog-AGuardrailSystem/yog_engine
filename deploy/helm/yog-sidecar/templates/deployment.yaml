@@ -63,17 +63,27 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           readinessProbe:
+            {{- if and .Values.tls.enabled .Values.tls.clientCaSecretName }}
+            tcpSocket:
+              port: {{ .Values.service.port }}
+            {{- else }}
             httpGet:
               path: /healthz
               port: {{ .Values.service.port }}
               scheme: {{ if .Values.tls.enabled }}HTTPS{{ else }}HTTP{{ end }}
+            {{- end }}
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
+            {{- if and .Values.tls.enabled .Values.tls.clientCaSecretName }}
+            tcpSocket:
+              port: {{ .Values.service.port }}
+            {{- else }}
             httpGet:
               path: /healthz
               port: {{ .Values.service.port }}
               scheme: {{ if .Values.tls.enabled }}HTTPS{{ else }}HTTP{{ end }}
+            {{- end }}
             initialDelaySeconds: 10
             periodSeconds: 20
           volumeMounts:

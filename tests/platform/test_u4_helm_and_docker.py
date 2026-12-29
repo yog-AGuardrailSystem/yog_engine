@@ -64,6 +64,7 @@ def test_helm_templates_enforce_pvc_and_no_embedded_secrets():
     assert "readinessProbe:" in deployment
     assert "livenessProbe:" in deployment
     assert "path: /healthz" in deployment
+    assert "tcpSocket:" in deployment
     assert "automountServiceAccountToken: false" in deployment
     assert 'fail "image.tag must be an explicit version' in helpers
     assert "kind: Service" in service
