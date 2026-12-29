@@ -1,0 +1,10 @@
+name: Agent task
+description: A PR-sized unit of work
+title: "[task] "
+labels: ["ready"]
+body:
+  - {type: textarea, id: goal, attributes: {label: Goal and why}, validations: {required: true}}
+  - {type: textarea, id: accept, attributes: {label: Acceptance criteria (each testable)}, validations: {required: true}}
+  - {type: textarea, id: scope, attributes: {label: In scope / out of scope}, validations: {required: true}}
+  - {type: input, id: levels, attributes: {label: Required test levels (L0-L9)}, validations: {required: true}}
+  - {type: textarea, id: risk, attributes: {label: Fail-open and security risks}}
