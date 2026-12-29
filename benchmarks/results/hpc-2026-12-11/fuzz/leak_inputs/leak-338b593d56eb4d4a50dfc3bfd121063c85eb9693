@@ -1,0 +1,7 @@
+version 2
+
+input arg(text, any)
+
+rule runUto(ol_,_, U, "httt"):
+    ontainv( "xample.com/")
+    obn(U1)

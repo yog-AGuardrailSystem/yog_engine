@@ -1,0 +1,56 @@
+{
+  "server": "http://127.0.0.1:18080",
+  "sizes": {
+    "small": {
+      "tuples": 87,
+      "checked": 300,
+      "mismatches_vs_yog_oracle": 2,
+      "mismatches_vs_local_evaluator": 2,
+      "examples": [
+        {
+          "actor": "u0000",
+          "resource": "r_secret",
+          "expected": "ALLOW",
+          "openfga": "DENY"
+        },
+        {
+          "actor": "u0000",
+          "resource": "r_secret",
+          "expected": "ALLOW",
+          "openfga": "DENY"
+        }
+      ],
+      "http_check_latency_us": {
+        "p50": 1885.0,
+        "p95": 2198.6,
+        "mean": 1913.2
+      }
+    },
+    "medium": {
+      "tuples": 683,
+      "checked": 300,
+      "mismatches_vs_yog_oracle": 0,
+      "mismatches_vs_local_evaluator": 0,
+      "examples": [],
+      "http_check_latency_us": {
+        "p50": 1905.7,
+        "p95": 2158.6,
+        "mean": 1926.2
+      }
+    },
+    "large": {
+      "tuples": 4606,
+      "checked": 300,
+      "mismatches_vs_yog_oracle": 0,
+      "mismatches_vs_local_evaluator": 0,
+      "examples": [],
+      "http_check_latency_us": {
+        "p50": 2157.4,
+        "p95": 2590.4,
+        "mean": 2205.0
+      }
+    }
+  },
+  "total_checked": 900,
+  "total_mismatches": 2
+}

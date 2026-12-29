@@ -283,6 +283,34 @@ def test_metrics_and_policy_info(tmp_path):
 
 # ------------------------------------------------------------------- over HTTP
 
+def test_keep_alive_replies_are_not_delayed_by_nagle(tmp_path):
+    """Regression (A3-2 scale study): over a keep-alive connection the handler writes the
+    headers and the body separately.  Without TCP_NODELAY, Nagle's algorithm holds the body
+    until the client's delayed ACK (~40 ms on Linux), so every reply took ~42 ms."""
+    import http.client
+    import statistics
+    import time
+
+    car, _, _ = make_sidecar(tmp_path)
+    server = sidecar.make_server(car)
+    sidecar.run_in_thread(server)
+    conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+    body = json.dumps(REQ).encode()
+    try:
+        times = []
+        for _ in range(20):
+            started = time.perf_counter()
+            conn.request("POST", "/v1/check", body, {"Content-Type": "application/json"})
+            response = conn.getresponse()
+            response.read()
+            times.append(time.perf_counter() - started)
+            assert response.status == 200
+        assert statistics.median(times) < 0.02, f"keep-alive median {statistics.median(times) * 1e3:.1f} ms"
+    finally:
+        conn.close()
+        server.shutdown()
+
+
 def test_http_endpoints_end_to_end(tmp_path):
     car, manager, _ = make_sidecar(tmp_path)
     server = sidecar.make_server(car)

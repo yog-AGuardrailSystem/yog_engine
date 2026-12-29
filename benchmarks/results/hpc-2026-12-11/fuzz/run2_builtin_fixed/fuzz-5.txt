@@ -1,0 +1,81 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2297024727
+INFO: Loaded 1 modules   (1411 inline 8-bit counters): 1411 [0x5d3ab5157d98, 0x5d3ab515831b), 
+INFO: Loaded 1 PC tables (1411 PCs): 1411 [0x5d3ab5158320,0x5d3ab515db50), 
+INFO:       70 files found in corpus
+INFO: seed corpus: files: 70 min: 1b max: 6b total: 313b rss: 32Mb
+#71	INITED cov: 165 ft: 265 corp: 45/182b exec/s: 0 rss: 36Mb
+#81	NEW    cov: 166 ft: 266 corp: 46/188b lim: 6 exec/s: 0 rss: 36Mb L: 6/6 MS: 5 ChangeBit-ShuffleBytes-CrossOver-InsertByte-InsertByte-
+#246	NEW    cov: 166 ft: 268 corp: 47/194b lim: 6 exec/s: 0 rss: 38Mb L: 6/6 MS: 5 ShuffleBytes-InsertByte-EraseBytes-InsertRepeatedBytes-CrossOver-
+#282	NEW    cov: 166 ft: 269 corp: 48/198b lim: 6 exec/s: 0 rss: 39Mb L: 4/6 MS: 1 ChangeBit-
+#495	NEW    cov: 167 ft: 287 corp: 49/206b lim: 8 exec/s: 0 rss: 41Mb L: 8/8 MS: 3 CMP-ChangeBit-CMP- DE: "in"-"*\000\000\000"-
+#585	NEW    cov: 167 ft: 288 corp: 50/214b lim: 8 exec/s: 0 rss: 41Mb L: 8/8 MS: 5 ChangeBit-InsertRepeatedBytes-InsertByte-ChangeBit-ShuffleBytes-
+#706	NEW    cov: 167 ft: 289 corp: 51/217b lim: 8 exec/s: 0 rss: 43Mb L: 3/8 MS: 1 ChangeByte-
+#767	NEW    cov: 167 ft: 291 corp: 52/225b lim: 8 exec/s: 0 rss: 43Mb L: 8/8 MS: 1 InsertRepeatedBytes-
+	NEW_FUNC[1/1]: 0x5d3ab50f6eb8  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x216eb8)
+#771	NEW    cov: 170 ft: 294 corp: 53/230b lim: 8 exec/s: 0 rss: 43Mb L: 5/8 MS: 4 CopyPart-InsertByte-ChangeBit-ShuffleBytes-
+#797	NEW    cov: 172 ft: 296 corp: 54/234b lim: 8 exec/s: 0 rss: 43Mb L: 4/8 MS: 1 CrossOver-
+#843	NEW    cov: 176 ft: 300 corp: 55/242b lim: 8 exec/s: 0 rss: 43Mb L: 8/8 MS: 1 CrossOver-
+#901	NEW    cov: 177 ft: 301 corp: 56/249b lim: 8 exec/s: 0 rss: 44Mb L: 7/8 MS: 3 PersAutoDict-CMP-ShuffleBytes- DE: "*\000\000\000"-"(?i)"-
+#904	NEW    cov: 178 ft: 306 corp: 57/257b lim: 8 exec/s: 0 rss: 45Mb L: 8/8 MS: 3 ChangeByte-InsertRepeatedBytes-PersAutoDict- DE: "(?i)"-
+#928	NEW    cov: 180 ft: 312 corp: 58/265b lim: 8 exec/s: 0 rss: 45Mb L: 8/8 MS: 4 ChangeASCIIInt-ChangeASCIIInt-ChangeBit-CopyPart-
+	NEW_FUNC[1/2]: 0x5d3ab50eb928  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x20b928)
+	NEW_FUNC[2/2]: 0x5d3ab50f0408  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x210408)
+#961	NEW    cov: 187 ft: 319 corp: 59/271b lim: 8 exec/s: 0 rss: 45Mb L: 6/8 MS: 3 ShuffleBytes-CopyPart-ShuffleBytes-
+#1008	NEW    cov: 187 ft: 322 corp: 60/279b lim: 8 exec/s: 0 rss: 45Mb L: 8/8 MS: 2 CrossOver-PersAutoDict- DE: "*\000\000\000"-
+#1064	REDUCE cov: 187 ft: 322 corp: 60/277b lim: 8 exec/s: 0 rss: 46Mb L: 6/8 MS: 1 EraseBytes-
+#1085	NEW    cov: 191 ft: 326 corp: 61/280b lim: 8 exec/s: 0 rss: 46Mb L: 3/8 MS: 1 EraseBytes-
+#1196	REDUCE cov: 191 ft: 326 corp: 61/278b lim: 8 exec/s: 0 rss: 47Mb L: 4/8 MS: 1 EraseBytes-
+#1202	NEW    cov: 191 ft: 327 corp: 62/283b lim: 8 exec/s: 0 rss: 47Mb L: 5/8 MS: 1 CopyPart-
+#1253	NEW    cov: 191 ft: 329 corp: 63/290b lim: 8 exec/s: 0 rss: 48Mb L: 7/8 MS: 1 InsertRepeatedBytes-
+#1276	NEW    cov: 194 ft: 332 corp: 64/298b lim: 8 exec/s: 0 rss: 48Mb L: 8/8 MS: 3 ChangeBit-CMP-ChangeByte- DE: "P\273in"-
+#1277	REDUCE cov: 194 ft: 332 corp: 64/295b lim: 8 exec/s: 0 rss: 48Mb L: 3/8 MS: 1 EraseBytes-
+#1325	NEW    cov: 195 ft: 333 corp: 65/303b lim: 8 exec/s: 0 rss: 49Mb L: 8/8 MS: 3 ChangeBit-ChangeBit-PersAutoDict- DE: "(?i)"-
+#1331	NEW    cov: 195 ft: 335 corp: 66/311b lim: 8 exec/s: 0 rss: 49Mb L: 8/8 MS: 1 ChangeByte-
+#1376	NEW    cov: 195 ft: 337 corp: 67/319b lim: 8 exec/s: 0 rss: 50Mb L: 8/8 MS: 5 CopyPart-ChangeByte-ChangeBit-ChangeBit-CMP- DE: "matches"-
+#1379	NEW    cov: 196 ft: 338 corp: 68/322b lim: 8 exec/s: 0 rss: 50Mb L: 3/8 MS: 3 CrossOver-CopyPart-InsertByte-
+	NEW_FUNC[1/2]: 0x5d3ab50f0cc8  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x210cc8)
+	NEW_FUNC[2/2]: 0x5d3ab50f0f28  (/home/user3/yog_engine/yog/build-fuzz-cov/fuzz_builtin+0x210f28)
+#1382	NEW    cov: 207 ft: 349 corp: 69/328b lim: 8 exec/s: 0 rss: 50Mb L: 6/8 MS: 3 ShuffleBytes-EraseBytes-InsertByte-
+#1408	NEW    cov: 212 ft: 362 corp: 70/336b lim: 8 exec/s: 0 rss: 50Mb L: 8/8 MS: 1 ShuffleBytes-
+... [8931 lines total; middle omitted] ...
+".\000\000\000" # Uses: 7776
+"y(^(" # Uses: 7773
+"\377\377\377\377\377\377\377\004" # Uses: 6918
+"\001\000\000\000\000\000\000\023" # Uses: 6844
+"(|^\247\242|\000\000" # Uses: 6694
+"\\\\\\\\" # Uses: 6775
+"##f)^" # Uses: 6640
+"\027\000\000\000\000\000\000\000" # Uses: 6372
+"3\000\000\000\000\000\000\000" # Uses: 6088
+"\001\001" # Uses: 6438
+"\001\000\000\002" # Uses: 5851
+"\375\377\377\377" # Uses: 5833
+"|\"\247" # Uses: 5750
+"$." # Uses: 5812
+"\263\000" # Uses: 5674
+"\000\000|\242\247^(R" # Uses: 5063
+"\001\002\000\000\000\000\000\000" # Uses: 4829
+"\377\377{\022\247cAT" # Uses: 4817
+"\000\000\000\000\000\000\000)" # Uses: 4891
+"\000\000\000&" # Uses: 4523
+"\000\002\000\000\000\000\000\000" # Uses: 4257
+"p\272::(\012*\003*" # Uses: 4116
+"'\012\333=( \000\333=(\000\377\377\377\377^" # Uses: 3495
+"P\177../" # Uses: 3913
+"\\n\\n" # Uses: 3980
+"\004\000\000\000" # Uses: 3807
+"k\000" # Uses: 3545
+"y^$O\000b..^^\312" # Uses: 3161
+"w\000\366z[\241n\\n" # Uses: 3059
+"\377\377\377\377\377\377\377A" # Uses: 3208
+"[\000" # Uses: 2879
+"\377\001" # Uses: 2993
+"\015\000" # Uses: 2894
+"\000\001" # Uses: 1612
+"]Q&H\000()()" # Uses: 1280
+"\377\377}\302\255x\255\030" # Uses: 989
+"\001\000\000\000\000\000\0000" # Uses: 862
+"O\000\000\000" # Uses: 167
+###### End of recommended dictionary. ######
+Done 75468923 runs in 7201 second(s)

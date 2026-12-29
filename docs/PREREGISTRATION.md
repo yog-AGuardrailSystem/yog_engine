@@ -169,6 +169,9 @@ The study fails its own standard if any of the following happens:
   kernel, compiler and background load.
 - The Go pairing is asymmetric (FFI on the YOG side). This is disclosed, not
   corrected, because no native Go implementation of YOG exists.
+- The A3-2 single-node scale study (issue #53) has its own pre-registered
+  manifest, `benchmarks/hpc/manifest.json`, committed before measurement in
+  `9f96130`; its results are in `docs/BENCHMARKS.md` section 8.2.
 - There is no external human reviewer. Independent evidence comes from the
   oracle, two independently written Cedar translations, the official validators
   and the decision gate. The limitation is recorded in

@@ -1,0 +1,81 @@
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2296962591
+INFO: Loaded 1 modules   (9072 inline 8-bit counters): 9072 [0x64db5cf7d0f8, 0x64db5cf7f468), 
+INFO: Loaded 1 PC tables (9072 PCs): 9072 [0x64db5cf7f468,0x64db5cfa2b68), 
+INFO:    31128 files found in corpus
+INFO: seed corpus: files: 31128 min: 1b max: 4089b total: 18764896b rss: 48Mb
+#16384	pulse  cov: 1370 ft: 5058 corp: 929/50Kb exec/s: 8192 rss: 304Mb
+#31129	INITED cov: 1409 ft: 6883 corp: 1330/506Kb exec/s: 1638 rss: 563Mb
+#31385	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4012 exec/s: 1651 rss: 563Mb L: 13/4001 MS: 1 EraseBytes-
+#32768	pulse  cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4023 exec/s: 1724 rss: 563Mb
+#32946	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4023 exec/s: 1734 rss: 563Mb L: 227/4001 MS: 1 EraseBytes-
+#34497	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4034 exec/s: 1724 rss: 563Mb L: 31/4001 MS: 1 EraseBytes-
+#34898	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4034 exec/s: 1744 rss: 563Mb L: 1139/4001 MS: 1 EraseBytes-
+#38799	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4067 exec/s: 1939 rss: 563Mb L: 35/4001 MS: 1 EraseBytes-
+#40881	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4078 exec/s: 2044 rss: 563Mb L: 27/4001 MS: 1 EraseBytes-
+#42702	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4089 exec/s: 2033 rss: 563Mb L: 20/4001 MS: 1 EraseBytes-
+#44253	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2107 rss: 563Mb L: 44/4001 MS: 1 EraseBytes-
+#45250	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2154 rss: 563Mb L: 161/4001 MS: 2 ShuffleBytes-EraseBytes-
+#49582	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2253 rss: 563Mb L: 39/4001 MS: 2 ChangeBit-EraseBytes-
+#50788	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2308 rss: 563Mb L: 2924/4001 MS: 1 EraseBytes-
+#54264	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2466 rss: 563Mb L: 23/4001 MS: 1 EraseBytes-
+#54892	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2495 rss: 563Mb L: 252/4001 MS: 3 CrossOver-InsertByte-EraseBytes-
+#56528	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2457 rss: 563Mb L: 6/4001 MS: 1 EraseBytes-
+#57145	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2484 rss: 563Mb L: 1156/4001 MS: 2 ChangeASCIIInt-EraseBytes-
+#57702	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2508 rss: 563Mb L: 152/4001 MS: 2 ChangeBit-EraseBytes-
+#59233	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2575 rss: 563Mb L: 10/4001 MS: 1 EraseBytes-
+#63039	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2626 rss: 563Mb L: 79/4001 MS: 1 EraseBytes-
+#65371	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2723 rss: 563Mb L: 147/4001 MS: 1 EraseBytes-
+#65503	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2729 rss: 563Mb L: 3/4001 MS: 2 ChangeByte-EraseBytes-
+#65536	pulse  cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2730 rss: 563Mb
+#65707	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2737 rss: 563Mb L: 4/4001 MS: 4 CopyPart-EraseBytes-CopyPart-EraseBytes-
+#66783	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2782 rss: 563Mb L: 14/4001 MS: 1 EraseBytes-
+#69679	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2787 rss: 563Mb L: 62/4001 MS: 1 EraseBytes-
+#72740	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2909 rss: 563Mb L: 798/4001 MS: 1 EraseBytes-
+#73846	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2953 rss: 563Mb L: 156/4001 MS: 1 EraseBytes-
+#74573	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2982 rss: 563Mb L: 2/4001 MS: 2 ChangeBinInt-EraseBytes-
+#74680	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2987 rss: 563Mb L: 411/4001 MS: 2 ShuffleBytes-EraseBytes-
+#76551	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2944 rss: 563Mb L: 878/4001 MS: 1 EraseBytes-
+#77387	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2976 rss: 563Mb L: 1650/4001 MS: 1 EraseBytes-
+#77678	REDUCE cov: 1409 ft: 6883 corp: 1330/506Kb lim: 4096 exec/s: 2987 rss: 563Mb L: 1016/4001 MS: 1 EraseBytes-
+... [8924 lines total; middle omitted] ...
+"npu" # Uses: 15093
+"text" # Uses: 14262
+"\377\377\377`" # Uses: 13799
+"true" # Uses: 12675
+"\000_" # Uses: 12757
+"\000\000ny\222\354\300Q" # Uses: 12316
+"\037\000" # Uses: 12510
+"build" # Uses: 12302
+"\022\000\000\000" # Uses: 11839
+"\374\377\377\377" # Uses: 10179
+"\377\377\377\000" # Uses: 9712
+"role" # Uses: 9167
+"\354\377\377\377" # Uses: 8404
+"\377\377\377\376" # Uses: 8513
+"\377\377" # Uses: 8473
+"\001\000\000\000\000\000\000\004" # Uses: 8064
+"\341a" # Uses: 7963
+"rule" # Uses: 7842
+"\000\000\000\000\000\000\005\270" # Uses: 7109
+"actio" # Uses: 7129
+"(_" # Uses: 6961
+"(a" # Uses: 6641
+"|\000\000\000" # Uses: 6547
+",1" # Uses: 5598
+"\377\377\377\377\377\377\377\275" # Uses: 4994
+"\377\377\377\377\377\377\377\004" # Uses: 4794
+"\004\000\000\000\000\000\000\000" # Uses: 3959
+"!\000\000\000" # Uses: 3939
+"db1" # Uses: 3011
+"\377\377l)\222iX\260" # Uses: 2506
+"path" # Uses: 2375
+"query" # Uses: 1769
+"\377\377\377\377\377\377\377\011" # Uses: 1696
+"\013\000\000\000\000\000\000\000" # Uses: 1659
+"\377\377\377\377\377\377\3779" # Uses: 1316
+"\001\000n9\222a{\000" # Uses: 1156
+"\001\003" # Uses: 1092
+"\360\377\377\377" # Uses: 41
+###### End of recommended dictionary. ######
+Done 30012599 runs in 7201 second(s)
