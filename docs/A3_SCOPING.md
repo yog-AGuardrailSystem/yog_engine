@@ -41,13 +41,18 @@ policy-interception results the project already has.
 
 **What is missing**
 
-- A model/API budget and a pinned model version.
-- A recorded run with seed, task count, date, commit and cost.
+- A model/API budget and a pinned model version for an independently
+  reproducible run.
+- A pinned, reproducible run with seed, task count, date, commit and cost. A
+  local one-off AgentDojo run is recorded under
+  `benchmarks/agent_security/results/live_runs/`, but its reviewed ASR was zero
+  in both arms and its frozen source snapshot/raw traces are not on `main`.
 - A decision on whether the harness intercepts at the tool boundary only (which
   is what the policies can enforce) or also claims end-to-end agent safety.
 
-**Executable now?** No. The code path is tested in dry-run mode; the live run
-needs an API key and spend. This is the same gate as issue #48.
+**Executable now?** A local one-off run was recorded, but a pinned,
+independently reproducible run still needs an API key and spend. This is the
+same gate as issue #48.
 
 **Definition of done**
 

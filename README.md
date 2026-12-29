@@ -232,8 +232,9 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
   tracked in #38 and #49, not repository tasks.
 * No legal review of licensing, dependencies, export control or audit-log retention; the scope is in
   [`docs/LEGAL_REVIEW.md`](docs/LEGAL_REVIEW.md) and tracked in #47.
-* No hosted documentation site and no demo video; the Markdown in `docs/` is canonical, and the recording script is
-  [`docs/DEMO.md`](docs/DEMO.md) (tracked in #45).
+* No hosted documentation site. Five curated demo recordings are catalogued in
+  [`presentation/demo-recordings/`](presentation/demo-recordings/), but the demo code/tests are not integrated and
+  remain blocked by the seed-SHA and CI failures. Issue #45 stays open; the recording script is [`docs/DEMO.md`](docs/DEMO.md).
 * No formal proof of the decision core.
 * Real LangChain, OpenAI Agents and Claude Agent SDK hook integration is verified against the C engine. The Claude test exercises the SDK's own `HookMatcher`/options contract but does not start a model; a live-model scenario remains external work.
 * The WebAssembly build has passed CI once and is non-blocking. The container smoke test runs in the blocking pilot-integration CI job; Docker was unavailable locally, and the Kubernetes manifest has not been applied to a cluster.
@@ -242,7 +243,7 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 * A REPL, language server and VS Code syntax extension exist, but there is no debugger UI. Fuzzing is bounded (30-60 s per target on a pull request, 10 min nightly); there is no OSS-Fuzz/continuous corpus and no exhaustive guarantee ([`docs/ROBUSTNESS.md`](docs/ROBUSTNESS.md), issue #46).
 * The 2,000-decision soak runs on Linux in CI; Windows soak evidence is local, and the long campaign is Linux-only
   (issue #44). Platform coverage and its limits are in [`docs/PLATFORM_SUPPORT.md`](docs/PLATFORM_SUPPORT.md).
-* The agent-security benchmarks measure offline policy interception, not live LLM attack success; the live ASR runner exists but has not been run with a model.
+* The offline agent-security benchmarks measure policy interception, not live LLM attack success. One local AgentDojo model-in-the-loop run is recorded at [`benchmarks/agent_security/results/live_runs/agentdojo-v1.2.2-2026-12-26/report.md`](benchmarks/agent_security/results/live_runs/agentdojo-v1.2.2-2026-12-26/report.md); it is a one-off that is not independently reproducible from this PR or `main`, and does not establish mitigation.
 * Native C temporal/sequence operators and VM history buffers are not implemented; `yog_platform` projects those facts for the gateway, and the agent-security guard uses host-side taint to gate benchmark sinks.
 * Only facts are indexed (not rule or decision clauses). The cross-engine tables in docs/BENCHMARKS.md
   section 6 predate the first-argument index and are labelled as a historical, pre-index snapshot; the
