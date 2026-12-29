@@ -20,8 +20,18 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Optional
 
+from urllib.parse import urlsplit
+
 from .approvals import request_hash
 from .audit import AuditLog
+from .auth import (
+    SCOPE_ADMIN_READ,
+    SCOPE_CHECK,
+    SCOPE_METRICS_READ,
+    SCOPE_RELOAD,
+    AuthConfig,
+    TlsConfig,
+)
 from .cache import DecisionCache
 from .engine import EngineError
 from .policy import PolicyError, PolicyManager
@@ -61,10 +71,12 @@ class Metrics:
 class Sidecar:
     def __init__(self, manager: PolicyManager, *, audit: Optional[AuditLog] = None,
                  cache: Optional[DecisionCache] = None, trusted_bundle_dir: Optional[str] = None,
-                 shadow: bool = False, decision_log=None, trace_exporter=None):
+                 shadow: bool = False, decision_log=None, trace_exporter=None,
+                 auth: Optional[AuthConfig] = None):
         self.manager = manager
         self.decision_log = decision_log      # a yog_platform.decision_log.DecisionLog, optional
         self.trace_exporter = trace_exporter  # a yog_platform.telemetry.OtlpTraceExporter, optional
+        self.auth = auth                      # a yog_platform.auth.AuthConfig, optional
         self.shadow = shadow          # decide and audit as usual, but answer ALLOW (see handle_check)
         self.audit = audit
         self.cache = cache
@@ -245,7 +257,14 @@ class Sidecar:
         return self.metrics.render(extra)
 
 
-def make_server(sidecar: Sidecar, host: str = "127.0.0.1", port: int = 0) -> ThreadingHTTPServer:
+def make_server(
+    sidecar: Sidecar,
+    host: str = "127.0.0.1",
+    port: int = 0,
+    tls: Optional[TlsConfig] = None,
+) -> ThreadingHTTPServer:
+    ssl_context = tls.build_ssl_context() if tls is not None else None
+
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         # Headers and body are written separately; without TCP_NODELAY a keep-alive reply waits
@@ -254,6 +273,43 @@ def make_server(sidecar: Sidecar, host: str = "127.0.0.1", port: int = 0) -> Thr
 
         def log_message(self, *args):                              # keep request values out of stderr
             pass
+
+        def _normalized_path(self) -> str:
+            raw = urlsplit(self.path).path
+            if len(raw) > 1 and raw.endswith("/"):
+                raw = raw.rstrip("/")
+            return raw
+
+        def _peer_cert(self) -> Optional[dict]:
+            if hasattr(self.connection, "getpeercert"):
+                try:
+                    return self.connection.getpeercert()
+                except OSError:
+                    return None
+            return None
+
+        def _authorize(self, scope: str) -> bool:
+            if sidecar.auth is None:
+                return True
+            allowed, status, reason, _caller = sidecar.auth.authorize(
+                scope,
+                auth_header=self.headers.get("Authorization"),
+                peer_cert=self._peer_cert(),
+            )
+            if allowed:
+                return True
+            sidecar.metrics.inc("auth_denied")
+            if status == 401:
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Bearer realm="yog-sidecar"')
+                payload = json.dumps({"decision": "DENY", "error": {"message": reason}}).encode("utf-8")
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            else:
+                self._send(status, {"decision": "DENY", "error": {"message": reason}})
+            return False
 
         def _send(self, status: int, payload, content_type: str = "application/json") -> None:
             data = payload.encode("utf-8") if isinstance(payload, str) else json.dumps(payload).encode("utf-8")
@@ -275,28 +331,45 @@ def make_server(sidecar: Sidecar, host: str = "127.0.0.1", port: int = 0) -> Thr
             return self.rfile.read(length)
 
         def do_POST(self):
-            body = self._body()
-            if body is None:
-                return
-            if self.path == "/v1/check":
+            path = self._normalized_path()
+            if path == "/v1/check":
+                if sidecar.auth is not None and sidecar.auth.require_auth_for_check:
+                    if not self._authorize(SCOPE_CHECK):
+                        return
+                body = self._body()
+                if body is None:
+                    return
                 self._send(*sidecar.handle_check(body))
-            elif self.path == "/v1/policy/reload":
+            elif path == "/v1/policy/reload":
+                if not self._authorize(SCOPE_RELOAD):
+                    return
+                body = self._body()
+                if body is None:
+                    return
                 self._send(*sidecar.reload(body))
             else:
                 self._send(404, {"error": {"message": "not found"}})
 
         def do_GET(self):
-            if self.path == "/v1/policy":
+            path = self._normalized_path()
+            if path == "/v1/policy":
+                if not self._authorize(SCOPE_ADMIN_READ):
+                    return
                 self._send(*sidecar.policy_info())
-            elif self.path == "/healthz":
+            elif path == "/healthz":
                 ok = sidecar.manager.current is not None
                 self._send(200 if ok else 503, {"ok": ok})
-            elif self.path == "/metrics":
+            elif path == "/metrics":
+                if not self._authorize(SCOPE_METRICS_READ):
+                    return
                 self._send(200, sidecar.metrics_text(), "text/plain; version=0.0.4")
             else:
                 self._send(404, {"error": {"message": "not found"}})
 
-    return ThreadingHTTPServer((host, port), Handler)
+    server = ThreadingHTTPServer((host, port), Handler)
+    if ssl_context is not None:
+        server.socket = ssl_context.wrap_socket(server.socket, server_side=True)
+    return server
 
 
 def run_in_thread(server: ThreadingHTTPServer) -> threading.Thread:
