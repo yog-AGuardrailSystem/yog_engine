@@ -33,7 +33,7 @@ from .auth import (
     TlsConfig,
 )
 from .cache import DecisionCache
-from .engine import EngineError
+from .engine import EngineError, EngineOverloadError, EngineTimeoutError
 from .policy import PolicyError, PolicyManager
 from .telemetry import Histogram, make_span
 
@@ -154,7 +154,24 @@ class Sidecar:
                 result = loaded.engine.check(request)
             except EngineError as exc:
                 self.metrics.inc("engine_errors")
-                return _deny(f"engine unavailable: {exc}", 503, policy_hash=loaded.policy_hash)
+                if isinstance(exc, EngineTimeoutError):
+                    self.metrics.inc("eval_timeouts")
+                elif isinstance(exc, EngineOverloadError):
+                    self.metrics.inc("eval_overloads")
+                status, reply = _deny(f"engine unavailable: {exc}", 503, policy_hash=loaded.policy_hash)
+                if self.audit is not None:                 # RFC-U5: overload/timeout must be audited
+                    try:
+                        self.audit.append({
+                            "request_hash": request_hash(request),
+                            "policy_hash": loaded.policy_hash,
+                            "state_version": request.get("state", {}).get("version")
+                                if isinstance(request.get("state"), dict) else None,
+                            "decision": "DENY", "obligations": [], "cached": False,
+                            "error": True, "shadow": self.shadow,
+                        })
+                    except OSError:
+                        self.metrics.inc("audit_failures")    # reply is already DENY; nothing ran
+                return status, reply
             from_cache = False
             if self.cache and "error" not in result:
                 self.cache.put(request, loaded.policy_hash, result)

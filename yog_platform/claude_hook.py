@@ -91,7 +91,8 @@ def main(argv=None) -> int:
             if args.yogc:
                 from .engine import make_engine
                 import tempfile
-                pdp = make_engine(policy_text, tempfile.mkdtemp(prefix="yog-hook-"), yogc_path=args.yogc)
+                pdp = make_engine(policy_text, tempfile.mkdtemp(prefix="yog-hook-"), yogc_path=args.yogc,
+                                  workers=1)
             else:
                 from .pdp import ReferencePDP
                 pdp = ReferencePDP(policy_text)
