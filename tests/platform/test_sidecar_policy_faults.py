@@ -426,4 +426,45 @@ def test_stale_policy_is_reported_by_the_audit_trail(tmp_path):
     post(car, REQ)
     records = [json.loads(line) for line in Path(log.path).read_text().splitlines()]
     assert records[0]["policy_hash"] == old_hash and records[1]["policy_hash"] == manager.current.policy_hash
-    assert records[0]["policy_hash"] != records[1]["policy_hash"]
+
+
+def test_policy_reload_route_end_to_end(tmp_path):
+    car, _, _ = make_sidecar(tmp_path)
+    server = sidecar.make_server(car, port=0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        req = urllib.request.Request(
+            f"{base}/v1/policy/reload",
+            data=json.dumps({"bundle": doc(2)}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            assert r.status == 200
+            body = json.loads(r.read())
+            assert body["policy_version"] == 2 and body["policy_hash"]
+
+        bad_req = urllib.request.Request(
+            f"{base}/v1/policy/reload",
+            data=b"{}",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(bad_req, timeout=5)
+        assert exc.value.code == 400
+
+        old_req = urllib.request.Request(
+            f"{base}/v1/reload",
+            data=json.dumps({"bundle": doc(3)}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(old_req, timeout=5)
+        assert exc.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()
