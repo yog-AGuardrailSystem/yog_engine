@@ -19,6 +19,7 @@
 | `yog_platform/engine.py`, `pdp.py` | engine backends and decision interface |
 | `yog_platform/gateway.py` | enforcement point; `adapters/` frameworks; `mcp_proxy.py` stdio MCP |
 | `yog_platform/sidecar.py` | HTTP service |
+| `yog_platform/auth.py` | sidecar admin auth (scoped bearer tokens, mTLS), TLS 1.2/1.3 config, fail-closed startup |
 | `bundle.py`, `ed25519.py`, `policy.py`, `imports.py` | signed bundles, loading, reload, rollback |
 | `approvals.py`, `audit.py`, `delegation.py`, `cache.py` | approvals, hash-chain log, delegation, cache |
 | `extractors/`, `url_reputation.py`, `provenance.py`, `info_flow.py`, `history.py` | trusted facts |
