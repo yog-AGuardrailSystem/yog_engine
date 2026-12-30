@@ -1,0 +1,61 @@
+# Default values for yog-sidecar.
+# Always pin image.tag to an immutable release version or digest — never "latest".
+
+replicaCount: 1
+
+image:
+  repository: ghcr.io/yog-aguardrailsystem/yog-sidecar
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8787
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  privileged: false
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Persistent storage for hash-chained audit logs so records survive pod restarts.
+persistence:
+  enabled: true
+  accessModes:
+    - ReadWriteOnce
+  size: 10Gi
+  storageClassName: ""
+
+policy:
+  configMapName: yog-bundle
+  publicKeysConfigMapName: yog-public-keys
+
+# TLS and admin auth reference pre-created Kubernetes Secrets (never embed secrets in values.yaml).
+tls:
+  enabled: false
+  secretName: ""
+  clientCaSecretName: ""
+  minVersion: "1.2"
+
+auth:
+  tokenSecretName: ""
+  tokenSecretKey: "tokens.json"
+  requireCheckAuth: false
