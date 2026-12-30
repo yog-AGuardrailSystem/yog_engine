@@ -110,6 +110,10 @@ class _EchoBackend:
     def close(self) -> None:
         self.closed = True
 
+    def kill_now(self) -> None:
+        if self.release is not None:
+            self.release.set()
+
 
 def test_pool_overload_fail_closed(tmp_path):
     pool, started, _ = _hang_pool(tmp_path, backend_timeout=0.5, eval_timeout_ms=10_000)
@@ -152,6 +156,141 @@ def test_pool_timeout_fail_closed(tmp_path):
         assert started.is_set()
     finally:
         pool.close()
+
+
+def test_pool_timeout_force_kills_stuck_backend_and_recovers(tmp_path):
+    created = []
+    replaced = threading.Event()
+
+    def factory():
+        index = len(created)
+        mode = "stall_before_read" if index == 0 else "ok"
+        backend = YogcEngine(FAKE + [mode], str(tmp_path / "policy.yog"), timeout=5)
+        created.append(backend)
+        if index > 0:
+            replaced.set()
+        return backend
+
+    pool = engine_mod.PooledEngine(
+        factory, workers=1, max_queue_depth=2, eval_timeout_ms=200)
+    try:
+        big_request = dict(REQ, resource="ok_" + ("x" * 200_000))
+        began = time.perf_counter()
+        with pytest.raises(engine_mod.EngineTimeoutError, match="EVAL_TIMEOUT"):
+            pool.check(big_request)
+        assert time.perf_counter() - began < 2.0
+        assert replaced.wait(2.0), "timed-out stuck backend was not retired and replaced"
+        result = pool.check(dict(REQ, resource="ok_after_timeout"))
+        assert result["decision"] == "ALLOW"
+    finally:
+        close_started = time.perf_counter()
+        pool.close()
+        assert time.perf_counter() - close_started < 2.0
+
+
+def test_pool_worker_retries_failed_replacement_without_poisoning():
+    started, release = threading.Event(), threading.Event()
+    attempts = []
+
+    class _Blocking:
+        def __init__(self, index):
+            self.index = index
+
+        def check(self, request):
+            if self.index == 0:
+                started.set()
+                release.wait(5.0)
+            return {"decision": "ALLOW", "reason": f"backend:{self.index}", "matched_line": 1,
+                    "policy_version": 1, "obligations": []}
+
+        def close(self):
+            pass
+
+        def kill_now(self):
+            release.set()
+
+    def factory():
+        index = len(attempts)
+        attempts.append(index)
+        if index == 1:
+            raise EngineError("transient factory failure")
+        return _Blocking(index)
+
+    pool = engine_mod.PooledEngine(
+        factory, workers=1, max_queue_depth=2, eval_timeout_ms=200)
+    try:
+        with pytest.raises(engine_mod.EngineTimeoutError, match="EVAL_TIMEOUT"):
+            pool.check(REQ)
+        result = pool.check(dict(REQ, resource="ok_next"))
+        assert result["decision"] == "ALLOW" and result["reason"] == "backend:2"
+        assert started.is_set()
+    finally:
+        release.set()
+        pool.close()
+
+
+def test_make_engine_uses_unique_immutable_policy_files(tmp_path):
+    # The same policy object must still get a fresh file: a crashed or timed-out backend may
+    # restart from its snapshot path, so a later snapshot must never overwrite it.
+    policy_text = "fact a(1)\n"
+    first = make_engine(policy_text, str(tmp_path), yogc_path=FAKE + ["ok"], workers=1)
+    first_path = Path(first._backends[0]._policy)
+    first.close()
+    second = make_engine(policy_text, str(tmp_path), yogc_path=FAKE + ["ok"], workers=1)
+    second_path = Path(second._backends[0]._policy)
+    try:
+        assert first_path != second_path
+        assert first_path.read_text(encoding="utf-8") == policy_text
+        assert second_path.read_text(encoding="utf-8") == policy_text
+    finally:
+        first.close()
+        second.close()
+
+
+def test_make_engine_library_sets_native_timeout_budget_and_translates_timeout(tmp_path, monkeypatch):
+    created = []
+
+    class _FakeEvaluationError(RuntimeError):
+        pass
+
+    class _FakeYog:
+        def __init__(self, text):
+            self.text = text
+            self.resource_limits = {"max_millis": 10_000}
+            self.closed = False
+            created.append(self)
+
+        def check_json(self, request):
+            raise _FakeEvaluationError("evaluation time limit exceeded (250 ms)")
+
+        def close(self):
+            self.closed = True
+
+    class _FakeModule:
+        Yog = _FakeYog
+        YogEvaluationError = _FakeEvaluationError
+
+    monkeypatch.setitem(sys.modules, "yog", _FakeModule)
+    engine = make_engine("fact a(1)\n", str(tmp_path), prefer="library", workers=1,
+                         eval_timeout_ms=250)
+    try:
+        assert created and created[0].resource_limits["max_millis"] == 250
+        with pytest.raises(engine_mod.EngineTimeoutError, match="EVAL_TIMEOUT"):
+            engine.check(REQ)
+    finally:
+        engine.close()
+    assert created[0].closed
+
+
+def test_make_engine_honors_legacy_timeout_keyword(tmp_path):
+    engine = make_engine("", str(tmp_path), yogc_path=FAKE + ["hang"], workers=1, timeout=0.2)
+    try:
+        began = time.perf_counter()
+        with pytest.raises(engine_mod.EngineTimeoutError, match="EVAL_TIMEOUT"):
+            engine.check(REQ)
+        assert time.perf_counter() - began < 1.5
+    finally:
+        engine.close()
 
 
 def test_pool_cancelled_item_does_not_corrupt_next_result():
@@ -278,6 +417,47 @@ def test_pool_close_is_idempotent():
     pool.close()
     pool.close()
     assert len(closed) == 2
+
+
+def test_pool_concurrent_close_waits_for_the_first_drain():
+    started, release = threading.Event(), threading.Event()
+    closed = []
+
+    class _BlockingBackend:
+        def check(self, request: dict) -> dict:
+            started.set()
+            assert release.wait(5.0), "test did not release the blocked backend"
+            return {"decision": "ALLOW", "reason": "ok", "matched_line": 1,
+                    "policy_version": 1, "obligations": []}
+
+        def close(self) -> None:
+            closed.append(self)
+
+    pool = engine_mod.PooledEngine(
+        lambda: _BlockingBackend(), workers=1, max_queue_depth=1, eval_timeout_ms=5000)
+    outcome = {}
+    worker = threading.Thread(target=lambda: outcome.setdefault("result", pool.check(REQ)), daemon=True)
+    worker.start()
+    assert started.wait(2.0)
+    first_close = threading.Thread(target=pool.close, daemon=True)
+    second_close = threading.Thread(target=pool.close, daemon=True)
+    first_close.start()
+    time.sleep(0.05)
+    second_close.start()
+    try:
+        time.sleep(0.1)
+        assert second_close.is_alive(), "a concurrent close returned before the drain finished"
+        release.set()
+        first_close.join(timeout=2.0)
+        second_close.join(timeout=2.0)
+        worker.join(timeout=2.0)
+        assert not first_close.is_alive() and not second_close.is_alive()
+        assert not worker.is_alive()
+        assert outcome["result"]["decision"] == "ALLOW"
+        assert closed
+    finally:
+        release.set()
+        pool.close()
 
 
 @pytest.mark.parametrize("kwargs", [

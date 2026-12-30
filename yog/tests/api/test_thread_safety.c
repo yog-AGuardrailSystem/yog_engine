@@ -45,7 +45,7 @@ static void check_resource(Yog *yog, const char *resource, YogDecision expected,
                            int *failures)
 {
     char json[160];
-    YogResult result;
+    YogResult result = {0};
     YogError error;
     int n = snprintf(json, sizeof(json),
                      "{\"actor\":\"team-a\",\"action\":\"run_tool\",\"resource\":\"%s\"}",

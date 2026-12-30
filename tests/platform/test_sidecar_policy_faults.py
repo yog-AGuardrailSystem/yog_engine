@@ -16,7 +16,8 @@ import pytest
 
 from yog_platform import audit as audit_mod
 from yog_platform import bundle, cache, ed25519, policy, sidecar
-from yog_platform.engine import EngineError, YogcEngine
+from yog_platform.decision_log import DecisionLog
+from yog_platform.engine import EngineError, PooledEngine, YogcEngine
 
 HERE = Path(__file__).parent
 FAKE = [sys.executable, str(HERE / "fake_yogc.py")]
@@ -180,6 +181,49 @@ def test_manager_rolls_back_when_the_engine_cannot_start():
     assert manager.current is None
 
 
+def test_manager_serializes_concurrent_reloads_without_a_downgrade():
+    staged = threading.Event()
+    release = threading.Event()
+    v3_swapped = threading.Event()
+
+    def factory(text):
+        if text == "fact v2(1)\n":
+            staged.set()
+            assert release.wait(5.0), "test did not release v2 staging"
+        return FakeEngine(text)
+
+    def on_swap(loaded):
+        if loaded.policy_version == 3:
+            v3_swapped.set()
+
+    manager = policy.PolicyManager(factory, KEYS, on_swap=on_swap)
+    manager.load_bundle(doc(1, "fact v1(1)\n"))
+    results, errors = {}, []
+
+    def load(name, version, text):
+        try:
+            results[name] = manager.load_bundle(doc(version, text))
+        except BaseException as exc:
+            errors.append((name, exc))
+
+    old_thread = threading.Thread(target=load, args=("v2", 2, "fact v2(1)\n"), daemon=True)
+    new_thread = threading.Thread(target=load, args=("v3", 3, "fact v3(1)\n"), daemon=True)
+    old_thread.start()
+    assert staged.wait(2.0)
+    new_thread.start()
+    # Without serialization the newer bundle stages and swaps while v2 is paused, then v2
+    # swaps over it and downgrades the policy.  With serialization v3 cannot swap yet.
+    assert not v3_swapped.wait(0.3), "v3 swapped in while an older reload was still staging"
+    release.set()
+    old_thread.join(timeout=5.0)
+    new_thread.join(timeout=5.0)
+    assert not errors, errors
+    assert results["v2"].policy_version == 2
+    assert results["v3"].policy_version == 3
+    assert manager.current.policy_version == 3
+    assert v3_swapped.is_set()
+
+
 # ------------------------------------------------------------------------ sidecar
 
 def test_check_allow_deny_and_audit_has_no_raw_arguments(tmp_path):
@@ -220,17 +264,21 @@ def test_no_policy_loaded_is_a_deny(tmp_path):
 
 @pytest.mark.parametrize("exc,status", [(EngineError("boom"), 503), (RuntimeError("bug"), 500)])
 def test_engine_faults_never_become_an_allow(tmp_path, exc, status):
-    car, manager, _ = make_sidecar(tmp_path)
+    car, manager, log = make_sidecar(tmp_path)
     manager.current.engine.fail = exc
-    got, body = post(car, REQ)
+    got, body = post(car, dict(REQ, request_id="r-fault"))
     assert got == status and body["decision"] == "DENY" and "error" in body
+    assert body["request_id"] == "r-fault"
+    lines = Path(log.path).read_text().splitlines()
+    assert len(lines) == 1
+    record = json.loads(lines[0])
+    assert record["decision"] == "DENY" and record["error"] is True
+    assert "yog_decisions_deny_total 1" in car.metrics_text()
     manager.current.engine.fail = None
     assert post(car, REQ)[1]["decision"] == "ALLOW"               # and it recovers
 
 
 def test_engine_timeout_is_audited_and_denied(tmp_path):
-    from yog_platform.engine import PooledEngine
-
     pool = PooledEngine(
         lambda: YogcEngine(FAKE + ["hang"], "policy.yog", timeout=0.5),
         workers=1, max_queue_depth=1, eval_timeout_ms=300,
@@ -238,24 +286,28 @@ def test_engine_timeout_is_audited_and_denied(tmp_path):
     manager = policy.PolicyManager(lambda _text: pool, KEYS)
     manager.load_bundle(doc(1))
     log = audit_mod.AuditLog(str(tmp_path / "audit.log"))
-    car = sidecar.Sidecar(manager, audit=log)
+    decision_log = DecisionLog(str(tmp_path / "decisions.log"))
+    car = sidecar.Sidecar(manager, audit=log, decision_log=decision_log)
     try:
-        status, body = post(car, REQ)
+        status, body = post(car, dict(REQ, request_id="req-timeout"))
         assert status == 503 and body["decision"] == "DENY"
         assert "EVAL_TIMEOUT" in body["reason"] and "error" in body
+        assert body["request_id"] == "req-timeout"
         lines = Path(log.path).read_text().splitlines()
         assert len(lines) == 1
         record = json.loads(lines[0])
         assert record["decision"] == "DENY" and record["error"] is True
         assert record["cached"] is False and record["obligations"] == []
-        assert "yog_eval_timeouts_total 1" in car.metrics_text()
+        logged = [json.loads(line) for line in Path(decision_log._path).read_text().splitlines()]
+        assert len(logged) == 1 and logged[0]["result"]["decision"] == "DENY"
+        metrics = car.metrics_text()
+        assert "yog_eval_timeouts_total 1" in metrics
+        assert "yog_decisions_deny_total 1" in metrics
     finally:
         manager.close()
 
 
 def test_engine_overload_is_audited_and_denied(tmp_path):
-    from yog_platform.engine import PooledEngine
-
     started, release = threading.Event(), threading.Event()
 
     class _BlockingBackend:
@@ -276,7 +328,8 @@ def test_engine_overload_is_audited_and_denied(tmp_path):
     manager = policy.PolicyManager(lambda _text: pool, KEYS)
     manager.load_bundle(doc(1))
     log = audit_mod.AuditLog(str(tmp_path / "audit.log"))
-    car = sidecar.Sidecar(manager, audit=log)
+    decision_log = DecisionLog(str(tmp_path / "decisions.log"))
+    car = sidecar.Sidecar(manager, audit=log, decision_log=decision_log)
     errors = []
 
     def occupy(request):
@@ -295,20 +348,94 @@ def test_engine_overload_is_audited_and_denied(tmp_path):
         while pool._queue.qsize() < 1 and time.monotonic() < deadline:
             time.sleep(0.005)
         assert pool._queue.qsize() == 1, "second request did not fill the bounded queue"
-        status, body = post(car, REQ)
+        status, body = post(car, dict(REQ, request_id="req-overload"))
         assert status == 503 and body["decision"] == "DENY"
         assert "EVAL_OVERLOAD" in body["reason"] and "error" in body
+        assert body["request_id"] == "req-overload"
         lines = Path(log.path).read_text().splitlines()
         assert len(lines) == 1
         record = json.loads(lines[0])
         assert record["decision"] == "DENY" and record["error"] is True
         assert record["cached"] is False and record["obligations"] == []
-        assert "yog_eval_overloads_total 1" in car.metrics_text()
+        logged = [json.loads(line) for line in Path(decision_log._path).read_text().splitlines()]
+        assert len(logged) == 1 and logged[0]["result"]["decision"] == "DENY"
+        metrics = car.metrics_text()
+        assert "yog_eval_overloads_total 1" in metrics
+        assert "yog_decisions_deny_total 1" in metrics
     finally:
         release.set()
         manager.close()
         first.join(timeout=2.0)
         second.join(timeout=2.0)
+
+
+def test_reload_defers_engine_close_until_leased_request_finishes(tmp_path):
+    check_entered, allow_check = threading.Event(), threading.Event()
+    backends = []
+
+    class _Backend:
+        def __init__(self, text):
+            self.text = text
+            self.closed = False
+            backends.append(self)
+
+        def check(self, request):
+            if self.closed:
+                raise EngineError("the engine is closed")
+            return {"decision": "ALLOW", "reason": self.text, "matched_line": 1,
+                    "policy_version": 2, "obligations": []}
+
+        def close(self):
+            self.closed = True
+
+    def factory(text):
+        return PooledEngine(lambda: _Backend(text), workers=1, max_queue_depth=1,
+                            eval_timeout_ms=5000)
+
+    manager = policy.PolicyManager(factory, KEYS)
+    old = manager.load_bundle(doc(1, "fact old(1)\n"))
+    old_pool = old.engine
+    old_check = old_pool.check
+
+    def gated_check(request):
+        check_entered.set()
+        assert allow_check.wait(5.0), "test did not release the gated check"
+        return old_check(request)
+
+    old_pool.check = gated_check
+    log = audit_mod.AuditLog(str(tmp_path / "audit.log"))
+    car = sidecar.Sidecar(manager, audit=log)
+    outcome = {}
+    request_thread = threading.Thread(
+        target=lambda: outcome.setdefault("reply", post(car, dict(REQ, request_id="req-old"))),
+        daemon=True)
+    request_thread.start()
+    assert check_entered.wait(2.0)
+    reload_done = threading.Event()
+    reload_result = {}
+
+    def reload():
+        reload_result["reply"] = car.reload(json.dumps({"bundle": doc(2, "fact new(1)\n")}).encode())
+        reload_done.set()
+
+    reload_thread = threading.Thread(target=reload, daemon=True)
+    reload_thread.start()
+    try:
+        assert reload_done.wait(2.0), "reload blocked on a request that holds the snapshot lease"
+        assert reload_result["reply"][0] == 200
+        allow_check.set()
+        request_thread.join(timeout=5.0)
+        assert not request_thread.is_alive()
+        status, body = outcome["reply"]
+        assert status == 200 and body["decision"] == "ALLOW"
+        assert body["policy_hash"] == old.policy_hash
+        assert body["reason"] == "fact old(1)\n"
+        assert old_pool._closed
+    finally:
+        allow_check.set()
+        manager.close()
+        request_thread.join(timeout=2.0)
+        reload_thread.join(timeout=2.0)
 
 
 def test_unwritable_audit_log_denies(tmp_path):

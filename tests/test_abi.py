@@ -45,11 +45,11 @@ def _shared_library() -> str | None:
         return preferred
     # Prefer unsanitized release builds: loading an ASan-instrumented library into the unsanitized
     # Python test process makes the ASan runtime exit before pytest can report a result.
-    roots = [ROOT / "yog" / "build-release", ROOT / "yog" / "build", ROOT / "yog"]
-    roots += sorted(p for p in ROOT.glob("yog/build*") if p not in roots)
+    roots = [ROOT / "yog" / "build-release", ROOT / "yog" / "build"]
+    sanitized = ("debug", "asan", "ubsan", "tsan", "fuzz")
+    roots += sorted(p for p in ROOT.glob("yog/build*")
+                    if p not in roots and not any(tag in p.name.lower() for tag in sanitized))
     for root in roots:
-        if root.is_file():
-            return str(root)
         for name in names:
             for candidate in sorted(root.rglob(name)):
                 if candidate.is_file():
@@ -96,6 +96,18 @@ def test_shared_library_exports_every_frozen_function():
     library = ctypes.CDLL(_shared_library())
     missing = [name for name in _manifest()["functions"] if not hasattr(library, name)]
     assert not missing, f"shared library does not export: {missing}"
+
+
+def test_shared_library_fallback_skips_sanitized_builds(tmp_path, monkeypatch):
+    import sys
+    monkeypatch.delenv("YOG_LIBRARY", raising=False)
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    (tmp_path / "yog" / "build-debug").mkdir(parents=True)
+    (tmp_path / "yog" / "build-debug" / "libyog.so").write_bytes(b"sanitized")
+    assert _shared_library() is None
+    (tmp_path / "yog" / "build-custom").mkdir()
+    (tmp_path / "yog" / "build-custom" / "libyog.so").write_bytes(b"plain")
+    assert _shared_library() == str(tmp_path / "yog" / "build-custom" / "libyog.so")
 
 
 def test_check_mode_exits_zero_on_a_matching_tree():
