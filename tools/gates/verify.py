@@ -20,6 +20,8 @@ ALLOWED_SKIPS = {
     "could not import 'z3'": 1,
     "InjecAgent data not present": 2,
     "agentdojo not installed": 2,
+    **({"Symlink creation is unavailable on this host": 1,
+        "Symlinks are unavailable": 1} if WIN else {}),
 }
 ORACLES = [
     "yog/tests/differential/diff_vs_python.py",
