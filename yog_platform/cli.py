@@ -5,6 +5,7 @@
   test FILE.yogtest           run policy tests with clause coverage (--yogc PATH to use the C engine)
   diff OLD NEW --requests F   show requests whose decision changes between two policies
   bundle keygen|build|verify  create keys, sign bundles, verify them
+  audit verify FILE           verify a hash-chained audit log (--expected-count, --expected-last-hash)
   serve                       run the sidecar
 """
 from __future__ import annotations
@@ -18,7 +19,7 @@ import sys
 import threading
 from typing import Optional
 
-from . import analysis, bundle, ed25519, format as yogformat, testing
+from . import analysis, audit, bundle, ed25519, format as yogformat, testing
 
 
 def _engine_factory(yogc: Optional[str]):
@@ -198,6 +199,18 @@ def cmd_bundle(args) -> int:
     return 2
 
 
+def cmd_audit(args) -> int:
+    if args.action == "verify":
+        count, last_hash = audit.verify(
+            args.file,
+            expected_count=args.expected_count,
+            expected_last_hash=args.expected_last_hash,
+        )
+        print(f"ok: {count} record(s), last_hash {last_hash}")
+        return 0
+    return 2
+
+
 def _decision_log(args):
     if not args.decision_log:
         return None
@@ -358,6 +371,13 @@ def main(argv=None) -> int:
     q = bsub.add_parser("verify"); q.add_argument("file"); q.add_argument("--pub", action="append", required=True,
                                                                          help="KEY_ID:PUBLIC_KEY_FILE")
 
+    p = sub.add_parser("audit"); p.set_defaults(run=cmd_audit)
+    asub = p.add_subparsers(dest="action", required=True)
+    q = asub.add_parser("verify", help="verify a hash-chained audit log")
+    q.add_argument("file")
+    q.add_argument("--expected-count", type=int, help="expected number of records (detects tail truncation)")
+    q.add_argument("--expected-last-hash", help="expected hash of the last record (detects tail truncation)")
+
     p = sub.add_parser("serve"); p.set_defaults(run=cmd_serve)
     p.add_argument("--bundle"); p.add_argument("--pub", action="append", required=True, help="KEY_ID:PUBLIC_KEY_FILE")
     p.add_argument("--yogc"); p.add_argument("--engine", choices=["yogc", "library"], default="yogc")
@@ -384,7 +404,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except (AuthConfigError, bundle.BundleError, OSError, ValueError, KeyError) as exc:
+    except (AuthConfigError, audit.AuditError, bundle.BundleError, OSError, ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
