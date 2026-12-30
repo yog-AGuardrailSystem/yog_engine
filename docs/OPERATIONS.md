@@ -61,9 +61,11 @@ logged read-only allowlist (not provided by default).
   `bundles.policy.revision`, `metrics.timer_decision_ns`). Requests are not logged unless you add
   `--decision-log-input` (values redacted; `--decision-log-raw` keeps them). A decision-log write failure is counted
   (`decision_log_failures`) and never changes a decision; the hash-chained audit log is the tamper-evident record.
-- `serve --otlp-endpoint http://collector:4318`: exports the counters and the latency histogram as OTLP/HTTP JSON metrics
-  every `--otlp-interval` seconds on a background thread; export failures are swallowed and counted. Trace export
-  is not implemented.
+- `serve --otlp-endpoint http://collector:4318`: exports counters and the latency histogram as OTLP/HTTP JSON metrics
+  to `<endpoint>/v1/metrics` (`OtlpExporter`) and decision spans (`yog.check`) as OTLP/HTTP JSON traces to
+  `<endpoint>/v1/traces` (`OtlpTraceExporter`) every `--otlp-interval` seconds on background threads. Export is best
+  effort: failures are swallowed and counted, and the trace buffer is capped (`max_queue=4096`, dropping oldest spans
+  when full). End-to-end W3C trace-context propagation is not implemented.
 
 ## Known gaps
 No supervised soak test, no external security review, no published packages. See `docs/ROADMAP.md`.

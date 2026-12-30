@@ -1,5 +1,13 @@
 # Internal Security Review — December 2026
 
+> **HISTORICAL SNAPSHOT — SUPERSEDED.** This report records an incomplete
+> Windows internal pre-review run taken **without `yogc.exe`** (66 red-team tests
+> skipped; 6 platform failures and 10 errors unresolved in that environment). Its
+> test counts are **not** current repository status and are superseded by
+> subsequent `python tools/gates/verify.py quick` and CI runs with the compiled
+> C engine. See [`EVIDENCE_INDEX.md`](EVIDENCE_INDEX.md) for current verified
+> evidence, known contradictions and unverified items.
+
 **Task:** B3-3 — Internal Independent Security Review and End-to-End Testing  
 **Review type:** Internal pre-review  
 **Review period:** December 2026  
