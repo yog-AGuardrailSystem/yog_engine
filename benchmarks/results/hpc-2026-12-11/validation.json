@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-11T07:15:30.161529+00:00",
+  "tools": {
+    "opa": null,
+    "cedar": null,
+    "yogc": "yogc"
+  },
+  "results": {
+    "common": {
+      "small": {
+        "yog": {
+          "ok": true,
+          "output": "ok: benchmarks/generated/common-small.yog"
+        },
+        "casbin": {
+          "ok": null,
+          "output": "no official static validator; model is exercised by the semantic-equivalence workload"
+        }
+      },
+      "medium": {
+        "yog": {
+          "ok": true,
+          "output": "ok: benchmarks/generated/common-medium.yog"
+        },
+        "casbin": {
+          "ok": null,
+          "output": "no official static validator; model is exercised by the semantic-equivalence workload"
+        }
+      },
+      "large": {
+        "yog": {
+          "ok": true,
+          "output": "ok: benchmarks/generated/common-large.yog"
+        },
+        "casbin": {
+          "ok": null,
+          "output": "no official static validator; model is exercised by the semantic-equivalence workload"
+        }
+      }
+    },
+    "full": {
+      "small": {
+        "yog": {
+          "ok": true,
+          "output": "ok: benchmarks/generated/small.yog"
+        },
+        "casbin": {
+          "ok": null,
+          "output": "no official static validator; model is exercised by the semantic-equivalence workload"
+        }
+      },
+      "medium": {
+        "yog": {
+          "ok": true,
+          "output": "ok: benchmarks/generated/medium.yog"
+        },
+        "casbin": {
+          "ok": null,
+          "output": "no official static validator; model is exercised by the semantic-equivalence workload"
+        }
+      },
+      "large": {
+        "yog": {
+          "ok": true,
+          "output": "ok: benchmarks/generated/large.yog"
+        },
+        "casbin": {
+          "ok": null,
+          "output": "no official static validator; model is exercised by the semantic-equivalence workload"
+        }
+      }
+    }
+  }
+}

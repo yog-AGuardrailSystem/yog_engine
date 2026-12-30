@@ -243,3 +243,7 @@ fuzz-artifacts/
 *.pdb
 *.ilk
 *.exp
+
+# Agent kit: gate evidence and subagent worktrees
+evidence/
+.claude/worktrees/

@@ -1,0 +1,8 @@
+name: Needs owner
+description: An agent is blocked or needs a decision
+title: "[needs-owner] "
+labels: ["needs-owner"]
+body:
+  - {type: textarea, id: need, attributes: {label: Exact action or decision needed}, validations: {required: true}}
+  - {type: textarea, id: why, attributes: {label: Why, with evidence, cost and options}, validations: {required: true}}
+  - {type: textarea, id: blocked, attributes: {label: What is blocked and what continues}}

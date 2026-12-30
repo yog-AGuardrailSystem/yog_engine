@@ -35,12 +35,28 @@ require_approval run_tool(A, "deploy"):
 """
 
 
+_TRUTHY = frozenset({"1", "true", "yes"})
+
+
+def _is_truthy(value: str | None) -> bool:
+    return (value or "").strip().lower() in _TRUTHY
+
+
+def engine_required() -> bool:
+    """Return True when CI or YOG_REQUIRE_ENGINE demands a real yogc."""
+    return _is_truthy(os.environ.get("YOG_REQUIRE_ENGINE")) or _is_truthy(os.environ.get("CI"))
+
+
 def find_yogc() -> str | None:
     """Find a usable yogc without ever falling back to the reference engine."""
     name = "yogc.exe" if os.name == "nt" else "yogc"
-    candidates = [os.environ.get("YOGC")]
-    candidates.extend(sorted(glob.glob(str(ROOT / "yog" / "build*" / name))))
-    candidates.extend(sorted(glob.glob(str(ROOT / "yog" / "build*" / "Debug" / name))))
+    explicit = os.environ.get("YOGC")
+    if explicit:
+        # An explicit YOGC must never silently fall back to a stale local build.
+        candidates = [explicit]
+    else:
+        candidates = sorted(glob.glob(str(ROOT / "yog" / "build*" / name)))
+        candidates.extend(sorted(glob.glob(str(ROOT / "yog" / "build*" / "Debug" / name))))
     for candidate in candidates:
         if not candidate or not Path(candidate).is_file():
             continue
@@ -58,6 +74,14 @@ def require_yogc() -> str:
 
     executable = find_yogc()
     if executable is None:
+        if engine_required():
+            explicit = os.environ.get("YOGC")
+            reason = (
+                f"YOGC is set to {explicit} but is not a usable yogc executable"
+                if explicit
+                else "no usable yogc executable (build yog/ or set YOGC)"
+            )
+            pytest.fail(f"{reason} (engine required by CI or YOG_REQUIRE_ENGINE)", pytrace=False)
         pytest.skip("no usable yogc executable (build yog/ or set YOGC)")
     return executable
 

@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/.github/**)",
+      "Edit(/.claude/**)",
+      "Edit(/tools/gates/**)",
+      "Edit(/tests/golden/**)",
+      "Edit(/abi/**)",
+      "Edit(/CLAUDE.md)",
+      "Bash(git push --force:*)",
+      "Bash(gh pr merge:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "Bash|Edit|Write|MultiEdit",
+       "hooks": [{"type": "command", "command": "\"$(command -v python || command -v python3)\" \"$CLAUDE_PROJECT_DIR/tools/gates/guard.py\""}]}
+    ],
+    "SubagentStop": [
+      {"matcher": "core-engineer|platform-engineer",
+       "hooks": [{"type": "command", "command": "\"$(command -v python || command -v python3)\" \"$CLAUDE_PROJECT_DIR/tools/gates/stop_check.py\""}]}
+    ]
+  }
+}

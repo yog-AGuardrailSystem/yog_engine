@@ -1,0 +1,47 @@
+name: gate
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  integrity-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - name: Dependencies
+        run: python -m pip install pytest requests z3-solver -r tests/integration/requirements.txt
+      - name: Take the gate scripts from the base branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/gates"
+          for f in integrity.py verify.py approvals.txt; do
+            git show "origin/${{ github.base_ref }}:tools/gates/$f" > "$RUNNER_TEMP/gates/$f"
+          done
+      - name: Integrity
+        env:
+          HEAD_BRANCH: ${{ github.head_ref }}
+        run: |
+          python "$RUNNER_TEMP/gates/integrity.py" --repo . --base "origin/${{ github.base_ref }}" \
+            --approvals "$RUNNER_TEMP/gates/approvals.txt" --branch "$HEAD_BRANCH"
+      - name: Full verification
+        run: |
+          python "$RUNNER_TEMP/gates/verify.py" full --repo .
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidence
+          path: evidence/
+          if-no-files-found: error

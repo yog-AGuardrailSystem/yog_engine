@@ -55,7 +55,7 @@ function fakeModule({ compileError = null, replies = [] } = {}) {
     _yog_wasm_free_string: (pointer) => freed.push(pointer),
     _yog_free: () => {},
     _yog_policy_version: () => 2,
-    _yog_version: () => put("0.2.0-alpha.1"),
+    _yog_version: () => put("1.0.0"),
   };
 }
 
@@ -116,5 +116,5 @@ test("a freed policy denies, and freeing twice is harmless", async () => {
 });
 
 test("engine.version reads the C library version", async () => {
-  assert.equal((await load_(fakeModule())).version, "0.2.0-alpha.1");
+  assert.equal((await load_(fakeModule())).version, "1.0.0");
 });

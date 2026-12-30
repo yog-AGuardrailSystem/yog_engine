@@ -114,6 +114,18 @@ substitute for the Linux CI job.
 The nightly workflow is where a longer campaign is recorded; check the Actions
 run history for the current numbers rather than assuming these are current.
 
+### Windows re-run (2026-12-07)
+
+`docs/VERIFICATION_LOG.md` records a full local re-run on Windows 11 with the
+Debug engine: **95 red-team tests** and **3 soak tests** pass, the soak used
+`YOG_SOAK_ITERATIONS=2000` / `YOG_SOAK_THREADS=4`, and the C executables pass.
+This is a local Windows data point, not a nightly campaign.
+
+The nightly soak currently has a **Linux leg only**; Windows soak evidence is
+local. Adding a Windows matrix leg is tracked in issue #44. The fuzz campaigns
+are still bounded (30–60 s per PR, 10 min nightly per target) with no continuous
+corpus; issue #46 tracks ClusterFuzzLite/OSS-Fuzz and longer nightly budgets.
+
 ## 6. Triage
 
 1. A fuzz finding is a security bug: policies and requests are untrusted.

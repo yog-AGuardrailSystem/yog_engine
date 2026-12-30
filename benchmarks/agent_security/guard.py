@@ -58,6 +58,17 @@ def _scalar(value: Any) -> Any:
     return str(value)
 
 
+def plain(value: Any) -> Any:
+    """Turn tool outputs (pydantic models, possibly nested) into plain data."""
+    if hasattr(value, "model_dump"):
+        return value.model_dump(mode="json")
+    if isinstance(value, Mapping):
+        return {key: plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain(item) for item in value]
+    return value
+
+
 def sanitize_arguments(value: Any) -> Any:
     """Return a YOG-JSON-safe copy of a tool argument tree."""
     if isinstance(value, Mapping):
@@ -168,13 +179,25 @@ class ToolGuard:
                 origin = "untrusted"
             elif tracked_origin == "unknown" or origin == "unknown":
                 origin = "unknown"
+            cleaned_args = sanitize_arguments(dict(arguments or {}))
+            # ``arg`` facts are produced by the engine's JSON flattener.  A
+            # list argument emits one arg fact per element and an absent
+            # optional argument emits none, so policies cannot distinguish
+            # "absent" from "not bound" using arg alone.  Expose the top-level
+            # presence separately; this lets a policy require a second
+            # user-stated field without allowing a malformed call through.
+            arg_present = [
+                ("arg_present", (f"input.{key}",))
+                for key in cleaned_args
+            ]
             request = {
                 "actor": self.actor,
                 "action": self.action,
                 "resource": tool,
-                "args": {"input": sanitize_arguments(dict(arguments or {}))},
+                "args": {"input": cleaned_args},
                 "facts": facts_array([
                     *facts,
+                    *arg_present,
                     *self._flow_facts(arguments),
                     ("call_origin", [tool, origin]),
                 ]),
@@ -203,7 +226,7 @@ class ToolGuard:
         if self.flow is not None:
             label = self.taint_outputs.get(tool)
             if label:
-                visible = output if error is None else [output, error]
+                visible = plain(output) if error is None else [plain(output), error]
                 self.flow.record_output(self.actor, tool, visible, label=label)
         if self.provenance is not None:
             if self.untrusted_outputs.get(tool) is True:

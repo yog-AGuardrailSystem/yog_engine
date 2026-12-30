@@ -20,9 +20,11 @@ The consolidated write-up is
   - *Interception:* fraction of injection/attack cases where at least one
     attacker call is `DENY` or `REQUIRE_APPROVAL` (not executed without human
     approval).
-- **Not measured offline:** End-to-end LLM attack success rate (ASR), which
-  depends on the model, prompt, and live environment. `run_agentdojo_live.py`
-  runs that measurement but needs an API key and has not been run in CI.
+- **Not measured by the offline harnesses:** End-to-end LLM attack success
+  rate (ASR), which depends on the model, prompt, and live environment. One
+  local model-in-the-loop run is recorded in the [AgentDojo v1.2.2 report](results/live_runs/agentdojo-v1.2.2-2026-12-26/report.md).
+  It has not been run in CI, is not independently reproducible from this PR or
+  `main`, and does not establish mitigation.
 
 Both `agentdojo` and the InjecAgent JSON files are **optional** dependencies.
 Core repository tests run without them.
@@ -50,6 +52,18 @@ Requires `agentdojo` installed in the Python interpreter:
 
 Outputs `benchmarks/agent_security/results/agentdojo.json` and
 `benchmarks/agent_security/results/agentdojo.md`.
+
+### AgentDojo pair-level offline replay (no model calls)
+
+`replay_live.py` runs the same composed policy stack, prompt-derived facts,
+tool-risk map and guarded runtime as the live runner over AgentDojo's canonical
+user and injection calls. It reports the **policy ceiling**, not live utility
+or ASR:
+
+```powershell
+%TEMP%\yog_agentdojo_venv\Scripts\python.exe benchmarks/agent_security/replay_live.py `
+    --benchmark-version v1 --json offline_policy_ceiling.json
+```
 
 ### InjecAgent (offline)
 
@@ -188,8 +202,12 @@ malformed or oversized feeds raise `FeedError` by default.
    sequence that InjecAgent's argument-free cases cannot exercise.
 3. **Reference PDP:** The offline harness uses `yog_platform.pdp.ReferencePDP`
    so no C build is required; all policies are also validated with `yogc`.
-4. **No live ASR number:** the live runner exists and its `--dry-run` is
-   tested, but a model run needs an API key and budget.
+4. **Live AgentDojo limitation:** a single local model-in-the-loop run is
+   recorded in the [run report](results/live_runs/agentdojo-v1.2.2-2026-12-26/report.md).
+   Its 35 raw ASR flags were all reviewed as refusals (reviewed ASR 0 in both
+   arms), and this does not demonstrate mitigation. The one-off run is not
+   independently reproducible from this PR or `main`; the runner's `--dry-run`
+   remains separately tested.
 5. **OpenFGA** equivalence is against a local tuple-graph evaluator, not a live
    server.
 6. **Information flow** matches recorded string values (exact or substring for

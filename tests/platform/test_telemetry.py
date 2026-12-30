@@ -37,7 +37,7 @@ def test_otlp_traces_payload_and_exporter():
     thread.start()
     try:
         endpoint = f"http://127.0.0.1:{server.server_port}"
-        exporter = OtlpTraceExporter(endpoint, service="yog-test", version="0.2.0a1")
+        exporter = OtlpTraceExporter(endpoint, service="yog-test", version="1.0.0")
         span = make_span(
             "yog.check",
             start_ns=1000,

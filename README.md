@@ -46,10 +46,12 @@ $ yogc check-json policy.yog request.json
   none. The enforcement point must perform every obligation or refuse the call.
 - **Fail closed.** Any evaluation error, type error, limit violation or malformed request is an error that callers treat
   as DENY.
-- **Injection-proof requests.** A JSON request is flattened into typed facts by a strict C parser; its values never pass
-  through policy text, so an agent cannot inject policy by choosing its arguments.
-- **Deterministic.** The engine never reads a clock, a file or the network. State and time arrive in the request
-  (`state`, `now`), so a decision can be replayed from the request and the policy.
+- **Structured requests resist fact-forging.** A JSON request is flattened into typed facts by a strict C parser; its
+  values never pass through policy text, so agent-chosen arguments cannot add facts, change the actor, environment,
+  state or clock, or inject policy. This covers forged facts, not whether a tool is safe to act on the value.
+- **Deterministic for the same policy, state version and inputs.** The engine never reads a clock, a file or the
+  network. State and time arrive in the request (`state`, `now`), so a decision can be replayed when the policy, state
+  and inputs are unchanged; changing them is expected to change the decision.
 - Declarative: no I/O, no native calls, no recursion. Built-ins: `in`, `matches` (linear-time regular expressions, no
   backtracking), `glob`, `under` (normalised paths, `..` cannot escape), `starts_with`, `ends_with`, `contains`, and
   `cidr` for IPv4 and IPv6.
@@ -122,6 +124,9 @@ tools and reach them only through a gateway or sidecar. See [`docs/OPERATIONS.md
 
 ## Quick start
 
+For a copy-paste, 10-minute path from checkout to a real ALLOW and DENY, see
+[`docs/QUICKSTART.md`](docs/QUICKSTART.md).
+
 ```sh
 # build the engine
 cmake -S yog -B yog/build -DCMAKE_BUILD_TYPE=Debug
@@ -174,6 +179,13 @@ YOGC=$PWD/yog/build/yogc python -m pytest tests/security/red_team tests/soak -q
 YOGC=$PWD/yog/build/yogc python tests/soak/soak.py --iterations 2000 --threads 4
 ```
 
+The claim-verdict gate (`python tools/claims_gate.py`, also executed in the Python test job) checks that
+[`docs/CLAIMS_VERIFICATION.md`](docs/CLAIMS_VERIFICATION.md) has a non-placeholder verdict for all six
+decision-contract claims, that this README does not use the four denylist phrases without naming a limit, and that the
+frozen C ABI and version manifests match. It prints the external gates it cannot satisfy (#38, #47, #48, #49)
+separately and exits non-zero only for repository-controlled failures; it does not prove the claims or close those
+external gates.
+
 **What this is not:** there is no machine-checked proof of the decision laws. Cedar's team proves its authorizer in Lean;
 YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](docs/SPEC.md), Appendix A). See
 [`docs/CORRECTNESS.md`](docs/CORRECTNESS.md) and [`docs/SECURITY.md`](docs/SECURITY.md).
@@ -207,18 +219,31 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 | [`COMPILER.md`](docs/COMPILER.md), [`ARCHITECTURE_CHEATSHEET.md`](docs/ARCHITECTURE_CHEATSHEET.md) | compiler internals and a plain-language tour |
 | [`CORRECTNESS.md`](docs/CORRECTNESS.md), [`BENCHMARKS.md`](docs/BENCHMARKS.md), [`PREREGISTRATION.md`](docs/PREREGISTRATION.md), [`BENCHMARK_REVIEW.md`](docs/BENCHMARK_REVIEW.md), [`RESEARCH.md`](docs/RESEARCH.md) | validation, the benchmark study and the research framing |
 | [`AGENT_SECURITY_REPORT.md`](docs/AGENT_SECURITY_REPORT.md) | AgentDojo, InjecAgent, OWASP Agentic, temporal/info-flow and OpenFGA results, with explicit limits |
+| [`QUICKSTART.md`](docs/QUICKSTART.md), [`TUTORIAL.md`](docs/TUTORIAL.md), [`COOKBOOK.md`](docs/COOKBOOK.md), [`MIGRATION.md`](docs/MIGRATION.md) | build and first policy, a longer tutorial, recipes and the upgrade path |
+| [`CLAIMS_VERIFICATION.md`](docs/CLAIMS_VERIFICATION.md), [`VERIFICATION_LOG.md`](docs/VERIFICATION_LOG.md), [`PLATFORM_SUPPORT.md`](docs/PLATFORM_SUPPORT.md) | what the six README claims mean and how they are checked; the local/CI verification record; platform and evidence limits |
+| [`ABI_POLICY.md`](docs/ABI_POLICY.md), [`VERSIONING_AND_DEPRECATION.md`](docs/VERSIONING_AND_DEPRECATION.md) | the frozen C ABI and how it is checked; SemVer and deprecation |
+| [`AUDIT_LOG_POLICY.md`](docs/AUDIT_LOG_POLICY.md), [`LEGAL_REVIEW.md`](docs/LEGAL_REVIEW.md) | audit-log retention, redaction and checkpoints; the legal-review scope (not yet performed) |
+| [`RELEASE_DRY_RUN.md`](docs/RELEASE_DRY_RUN.md), [`DEMO.md`](docs/DEMO.md) | the packaging dry run and its limits; the demo recording script |
 | [`RFC_TEMPLATE.md`](docs/RFC_TEMPLATE.md), [`../CONTRIBUTING.md`](CONTRIBUTING.md) | how to propose a language change; how to contribute |
 
 ## Known gaps
 
-* No external security review and no beta users; nothing is published to a package index.
+* No external security review and no beta users; nothing is published to a package index. These are external gates
+  tracked in #38 and #49, not repository tasks.
+* No legal review of licensing, dependencies, export control or audit-log retention; the scope is in
+  [`docs/LEGAL_REVIEW.md`](docs/LEGAL_REVIEW.md) and tracked in #47.
+* No hosted documentation site. Five curated demo recordings are catalogued in
+  [`presentation/demo-recordings/`](presentation/demo-recordings/), but the demo code/tests are not integrated and
+  remain blocked by the seed-SHA and CI failures. Issue #45 stays open; the recording script is [`docs/DEMO.md`](docs/DEMO.md).
 * No formal proof of the decision core.
 * Real LangChain, OpenAI Agents and Claude Agent SDK hook integration is verified against the C engine. The Claude test exercises the SDK's own `HookMatcher`/options contract but does not start a model; a live-model scenario remains external work.
 * The WebAssembly build has passed CI once and is non-blocking. The container smoke test runs in the blocking pilot-integration CI job; Docker was unavailable locally, and the Kubernetes manifest has not been applied to a cluster.
 * The `compare` analysis is bounded, and the Z3 proof covers a fragment of the language.
 * The Cedar importer covers a subset (no entity hierarchies or entity attributes).
-* A REPL, language server and VS Code syntax extension exist, but there is no debugger UI. Fuzzing is bounded (30-60 s per target on a pull request, 10 min nightly); there is no OSS-Fuzz/continuous corpus and no exhaustive guarantee ([`docs/ROBUSTNESS.md`](docs/ROBUSTNESS.md)).
-* The agent-security benchmarks measure offline policy interception, not live LLM attack success; the live ASR runner exists but has not been run with a model.
+* A REPL, language server and VS Code syntax extension exist, but there is no debugger UI. Fuzzing is bounded (30-60 s per target on a pull request, 10 min nightly); there is no OSS-Fuzz/continuous corpus and no exhaustive guarantee ([`docs/ROBUSTNESS.md`](docs/ROBUSTNESS.md), issue #46).
+* The 2,000-decision soak runs on Linux in CI; Windows soak evidence is local, and the long campaign is Linux-only
+  (issue #44). Platform coverage and its limits are in [`docs/PLATFORM_SUPPORT.md`](docs/PLATFORM_SUPPORT.md).
+* The offline agent-security benchmarks measure policy interception, not live LLM attack success. One local AgentDojo model-in-the-loop run is recorded at [`benchmarks/agent_security/results/live_runs/agentdojo-v1.2.2-2026-12-26/report.md`](benchmarks/agent_security/results/live_runs/agentdojo-v1.2.2-2026-12-26/report.md); it is a one-off that is not independently reproducible from this PR or `main`, and does not establish mitigation.
 * Native C temporal/sequence operators and VM history buffers are not implemented; `yog_platform` projects those facts for the gateway, and the agent-security guard uses host-side taint to gate benchmark sinks.
 * Only facts are indexed (not rule or decision clauses). The cross-engine tables in docs/BENCHMARKS.md
   section 6 predate the first-argument index and are labelled as a historical, pre-index snapshot; the
@@ -227,7 +252,7 @@ YOG has the tests above, stated as evidence rather than proof ([`docs/SPEC.md`](
 ## Benchmarks
 
 The suite separates cold, load, warm and persistent-service boundaries, compares engines only inside the same language
-runtime, and checks every decision against an independent oracle. On the feature-matched corpus YOG was faster than Casbin
+runtime, and checks every decision against an independent oracle. On the feature-matched corpus only, YOG was faster than Casbin
 and the OPA Go SDK in-process, but **Cedar was much faster on large deny and join workloads**, and OPA prepares a large
 policy faster than YOG compiles it. No general superiority is claimed. See [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
 

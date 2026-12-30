@@ -2,7 +2,7 @@
   "name": "yog-syntax",
   "displayName": "YOG Policy Language",
   "description": "Syntax highlighting for YOG (.yog) agent authorization policies",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "publisher": "yog-project",
   "engines": {
     "vscode": "^1.75.0"

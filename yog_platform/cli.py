@@ -5,6 +5,7 @@
   test FILE.yogtest           run policy tests with clause coverage (--yogc PATH to use the C engine)
   diff OLD NEW --requests F   show requests whose decision changes between two policies
   bundle keygen|build|verify  create keys, sign bundles, verify them
+  audit verify FILE           verify a hash-chained audit log (--expected-count, --expected-last-hash)
   serve                       run the sidecar
 """
 from __future__ import annotations
@@ -18,7 +19,7 @@ import sys
 import threading
 from typing import Optional
 
-from . import analysis, bundle, ed25519, format as yogformat, testing
+from . import analysis, audit, bundle, ed25519, format as yogformat, testing
 
 
 def _engine_factory(yogc: Optional[str]):
@@ -198,6 +199,18 @@ def cmd_bundle(args) -> int:
     return 2
 
 
+def cmd_audit(args) -> int:
+    if args.action == "verify":
+        count, last_hash = audit.verify(
+            args.file,
+            expected_count=args.expected_count,
+            expected_last_hash=args.expected_last_hash,
+        )
+        print(f"ok: {count} record(s), last_hash {last_hash}")
+        return 0
+    return 2
+
+
 def _decision_log(args):
     if not args.decision_log:
         return None
@@ -208,11 +221,73 @@ def _decision_log(args):
 
 def cmd_serve(args) -> int:
     from .audit import AuditLog
+    from .auth import (
+        SCOPE_ADMIN_READ,
+        SCOPE_METRICS_READ,
+        SCOPE_RELOAD,
+        AuthConfig,
+        AuthConfigError,
+        TlsConfig,
+        TokenEntry,
+        validate_startup_security,
+    )
     from .cache import DecisionCache
     from .engine import make_engine
     from .policy import PolicyManager, Syncer
     from .sidecar import Sidecar, make_server
+    import signal
     import tempfile
+
+    tls = None
+    if args.tls_cert or args.tls_key or args.tls_client_ca:
+        if not (args.tls_cert and args.tls_key):
+            raise AuthConfigError("both --tls-cert and --tls-key are required to enable TLS")
+        tls = TlsConfig(
+            cert_file=args.tls_cert,
+            key_file=args.tls_key,
+            client_ca_file=args.tls_client_ca,
+            min_version=args.tls_min_version,
+        )
+
+    env_tokens: list[TokenEntry] = []
+    if args.admin_token_env:
+        token_val = os.environ.get(args.admin_token_env, "")
+        if not token_val:
+            raise AuthConfigError(f"environment variable {args.admin_token_env} is empty or unset")
+        env_tokens.append(
+            TokenEntry.from_plaintext(
+                token_val,
+                token_id=f"env:{args.admin_token_env}",
+                scopes=(SCOPE_RELOAD, SCOPE_ADMIN_READ, SCOPE_METRICS_READ),
+            )
+        )
+
+    allowed_cns = frozenset(args.allowed_client_cn) if args.allowed_client_cn else None
+    auth = None
+    if env_tokens or args.admin_token_file or (tls is not None and tls.client_ca_file is not None):
+        auth = AuthConfig(
+            tokens=tuple(env_tokens),
+            token_file=args.admin_token_file,
+            require_auth_for_check=args.require_check_auth,
+            mtls_enabled=(tls is not None and tls.client_ca_file is not None),
+            allowed_client_cns=allowed_cns,
+        )
+
+    validate_startup_security(
+        args.host,
+        tls=tls,
+        auth=auth,
+        allow_insecure_localhost=args.allow_insecure_localhost,
+    )
+
+    if auth is not None and args.admin_token_file and hasattr(signal, "SIGHUP"):
+        def _on_sighup(_signum, _frame):
+            try:
+                auth.reload_tokens()
+            except AuthConfigError:
+                pass  # keep previous valid tokens on malformed reload
+
+        signal.signal(signal.SIGHUP, _on_sighup)
 
     keys = {}
     for spec in args.pub:
@@ -226,7 +301,7 @@ def cmd_serve(args) -> int:
     audit = AuditLog(args.audit) if args.audit else None
     sidecar = Sidecar(manager, audit=audit, cache=DecisionCache(ttl=args.cache_ttl) if args.cache_ttl > 0 else None,
                       trusted_bundle_dir=args.bundle_dir, shadow=args.shadow,
-                      decision_log=_decision_log(args))
+                      decision_log=_decision_log(args), auth=auth)
     trace_exporter = None
     if args.otlp_endpoint:
         from .telemetry import OtlpExporter, OtlpTraceExporter
@@ -245,8 +320,9 @@ def cmd_serve(args) -> int:
                     sidecar.cache.clear()
                 stop.wait(args.sync_interval)
         threading.Thread(target=loop, daemon=True).start()
-    server = make_server(sidecar, args.host, args.port)
-    print(f"yog sidecar listening on http://{args.host}:{server.server_address[1]}", flush=True)
+    server = make_server(sidecar, args.host, args.port, tls=tls)
+    scheme = "https" if tls is not None else "http"
+    print(f"yog sidecar listening on {scheme}://{args.host}:{server.server_address[1]}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -295,6 +371,13 @@ def main(argv=None) -> int:
     q = bsub.add_parser("verify"); q.add_argument("file"); q.add_argument("--pub", action="append", required=True,
                                                                          help="KEY_ID:PUBLIC_KEY_FILE")
 
+    p = sub.add_parser("audit"); p.set_defaults(run=cmd_audit)
+    asub = p.add_subparsers(dest="action", required=True)
+    q = asub.add_parser("verify", help="verify a hash-chained audit log")
+    q.add_argument("file")
+    q.add_argument("--expected-count", type=int, help="expected number of records (detects tail truncation)")
+    q.add_argument("--expected-last-hash", help="expected hash of the last record (detects tail truncation)")
+
     p = sub.add_parser("serve"); p.set_defaults(run=cmd_serve)
     p.add_argument("--bundle"); p.add_argument("--pub", action="append", required=True, help="KEY_ID:PUBLIC_KEY_FILE")
     p.add_argument("--yogc"); p.add_argument("--engine", choices=["yogc", "library"], default="yogc")
@@ -307,11 +390,21 @@ def main(argv=None) -> int:
     p.add_argument("--otlp-interval", type=float, default=30.0)
     p.add_argument("--shadow", action="store_true", help="log-only: record decisions, answer ALLOW (see docs/OPERATIONS.md)")
     p.add_argument("--registry"); p.add_argument("--channel", default="stable"); p.add_argument("--sync-interval", type=float, default=30.0)
+    p.add_argument("--tls-cert", help="server TLS certificate PEM path")
+    p.add_argument("--tls-key", help="server TLS private key PEM path")
+    p.add_argument("--tls-client-ca", help="CA bundle PEM path to require mTLS client certificates")
+    p.add_argument("--tls-min-version", choices=["1.2", "1.3"], default="1.2")
+    p.add_argument("--admin-token-file", help="JSON file of scoped bearer tokens for admin/reload routes")
+    p.add_argument("--admin-token-env", help="environment variable holding an admin bearer token")
+    p.add_argument("--allowed-client-cn", action="append", help="allowed mTLS client cert CN or SAN (repeatable)")
+    p.add_argument("--require-check-auth", action="store_true", help="also require 'check' scope auth on POST /v1/check")
+    p.add_argument("--allow-insecure-localhost", action="store_true", help="allow unauthenticated HTTP on loopback only")
 
+    from .auth import AuthConfigError
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except (bundle.BundleError, OSError, ValueError, KeyError) as exc:
+    except (AuthConfigError, audit.AuditError, bundle.BundleError, OSError, ValueError, KeyError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

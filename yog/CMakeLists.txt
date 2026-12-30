@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(yog VERSION 0.2.0 LANGUAGES C)
+project(yog VERSION 1.0.0 LANGUAGES C)
 
 # The C header is the single source of the version string; fail early if the
 # CMake project version drifts from it.
@@ -186,4 +186,11 @@ add_executable(bench_yog tests/bench/bench_yog.c)
 target_link_libraries(bench_yog PRIVATE yog_api)
 if(WIN32)
   target_link_libraries(bench_yog PRIVATE psapi)
+endif()
+
+# Many-core scale sweep point (A3-2, issue #53; driven by benchmarks/hpc/scale_sweep.py).
+# Linux only: it pins threads with pthread_setaffinity_np and reads peak RSS from /proc.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_executable(bench_scale tests/bench/bench_scale.c)
+  target_link_libraries(bench_scale PRIVATE yog_api Threads::Threads)
 endif()

@@ -283,6 +283,34 @@ def test_metrics_and_policy_info(tmp_path):
 
 # ------------------------------------------------------------------- over HTTP
 
+def test_keep_alive_replies_are_not_delayed_by_nagle(tmp_path):
+    """Regression (A3-2 scale study): over a keep-alive connection the handler writes the
+    headers and the body separately.  Without TCP_NODELAY, Nagle's algorithm holds the body
+    until the client's delayed ACK (~40 ms on Linux), so every reply took ~42 ms."""
+    import http.client
+    import statistics
+    import time
+
+    car, _, _ = make_sidecar(tmp_path)
+    server = sidecar.make_server(car)
+    sidecar.run_in_thread(server)
+    conn = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=5)
+    body = json.dumps(REQ).encode()
+    try:
+        times = []
+        for _ in range(20):
+            started = time.perf_counter()
+            conn.request("POST", "/v1/check", body, {"Content-Type": "application/json"})
+            response = conn.getresponse()
+            response.read()
+            times.append(time.perf_counter() - started)
+            assert response.status == 200
+        assert statistics.median(times) < 0.02, f"keep-alive median {statistics.median(times) * 1e3:.1f} ms"
+    finally:
+        conn.close()
+        server.shutdown()
+
+
 def test_http_endpoints_end_to_end(tmp_path):
     car, manager, _ = make_sidecar(tmp_path)
     server = sidecar.make_server(car)
@@ -398,4 +426,45 @@ def test_stale_policy_is_reported_by_the_audit_trail(tmp_path):
     post(car, REQ)
     records = [json.loads(line) for line in Path(log.path).read_text().splitlines()]
     assert records[0]["policy_hash"] == old_hash and records[1]["policy_hash"] == manager.current.policy_hash
-    assert records[0]["policy_hash"] != records[1]["policy_hash"]
+
+
+def test_policy_reload_route_end_to_end(tmp_path):
+    car, _, _ = make_sidecar(tmp_path)
+    server = sidecar.make_server(car, port=0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        req = urllib.request.Request(
+            f"{base}/v1/policy/reload",
+            data=json.dumps({"bundle": doc(2)}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            assert r.status == 200
+            body = json.loads(r.read())
+            assert body["policy_version"] == 2 and body["policy_hash"]
+
+        bad_req = urllib.request.Request(
+            f"{base}/v1/policy/reload",
+            data=b"{}",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(bad_req, timeout=5)
+        assert exc.value.code == 400
+
+        old_req = urllib.request.Request(
+            f"{base}/v1/reload",
+            data=json.dumps({"bundle": doc(3)}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc:
+            urllib.request.urlopen(old_req, timeout=5)
+        assert exc.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()

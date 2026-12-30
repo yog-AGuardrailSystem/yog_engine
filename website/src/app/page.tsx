@@ -1,69 +1,141 @@
-import Image from "next/image";
+const links = [
+  {
+    label: "GitHub repository",
+    href: "https://github.com/yog-AGuardrailSystem/yog_engine",
+    description: "Source, policies, tests, and release notes.",
+  },
+  {
+    label: "Quickstart",
+    href: "https://github.com/yog-AGuardrailSystem/yog_engine/blob/main/docs/QUICKSTART.md",
+    description: "Compile a policy and evaluate tool-call requests locally.",
+  },
+  {
+    label: "Security policy",
+    href: "https://github.com/yog-AGuardrailSystem/yog_engine/blob/main/SECURITY.md",
+    description: "Threat model, reporting process, and security invariants.",
+  },
+  {
+    label: "Documentation",
+    href: "https://github.com/yog-AGuardrailSystem/yog_engine/tree/main/docs",
+    description: "Specification, platform support, benchmarks, and integration guides.",
+  },
+];
+
+const decisions = [
+  { name: "ALLOW", detail: "The request matches an explicit policy rule." },
+  { name: "DENY", detail: "No rule permits it, a deny rule matches, or evaluation fails closed." },
+  { name: "REQUIRE_APPROVAL", detail: "A human must confirm the action before it proceeds." },
+];
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="flex-1 bg-zinc-950 text-zinc-100">
+      <div className="mx-auto flex max-w-5xl flex-col gap-20 px-6 py-20 sm:px-10">
+        <header className="flex flex-col gap-6">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-400">
+            YOG Engine
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-6xl">
+            Deterministic policy enforcement for AI-agent tool calls.
+          </h1>
+          <p className="max-w-2xl text-lg leading-8 text-zinc-300">
+            YOG is a small, self-hosted policy decision point for agent authorization.
+            Policies are written in YOG, compiled to a C11 engine, and evaluated at the
+            boundary before a tool call executes.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <a
+              className="rounded-full bg-emerald-400 px-5 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
+              href="https://github.com/yog-AGuardrailSystem/yog_engine"
+            >
+              View on GitHub
+            </a>
+            <a
+              className="rounded-full border border-zinc-700 px-5 py-3 text-sm font-semibold text-zinc-100 transition-colors hover:border-zinc-500 hover:bg-zinc-900"
+              href="https://github.com/yog-AGuardrailSystem/yog_engine/blob/main/docs/QUICKSTART.md"
+            >
+              Read the quickstart
+            </a>
+          </div>
+        </header>
+
+        <section aria-labelledby="decisions-heading" className="flex flex-col gap-6">
+          <h2 id="decisions-heading" className="text-2xl font-semibold text-white">
+            One decision before every call
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {decisions.map((decision) => (
+              <div
+                key={decision.name}
+                className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5"
+              >
+                <p className="font-mono text-sm font-semibold text-emerald-400">
+                  {decision.name}
+                </p>
+                <p className="mt-3 text-sm leading-6 text-zinc-300">{decision.detail}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section aria-labelledby="features-heading" className="flex flex-col gap-6">
+          <h2 id="features-heading" className="text-2xl font-semibold text-white">
+            Built for auditable enforcement
+          </h2>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="rounded-2xl border border-zinc-800 p-5">
+              <h3 className="font-semibold text-white">Deterministic decisions</h3>
+              <p className="mt-2 text-sm leading-6 text-zinc-300">
+                The C engine and the Python reference interpreter share the same policy
+                semantics, conformance cases, and differential checks.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-zinc-800 p-5">
+              <h3 className="font-semibold text-white">Fail closed by default</h3>
+              <p className="mt-2 text-sm leading-6 text-zinc-300">
+                Missing facts, malformed requests, engine failures, and timeouts never
+                produce an ALLOW decision.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-zinc-800 p-5">
+              <h3 className="font-semibold text-white">Policy as code</h3>
+              <p className="mt-2 text-sm leading-6 text-zinc-300">
+                Express tool allow-lists, argument constraints, taint checks, and approval
+                requirements in versioned policy files with tests and traces.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-zinc-800 p-5">
+              <h3 className="font-semibold text-white">Open source</h3>
+              <p className="mt-2 text-sm leading-6 text-zinc-300">
+                Apache-2.0 licensed, self-hosted, and built around a frozen C ABI and a
+                transparent verification workflow.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="links-heading" className="flex flex-col gap-6">
+          <h2 id="links-heading" className="text-2xl font-semibold text-white">
+            Explore YOG
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {links.map((link) => (
+              <a
+                key={link.href}
+                className="rounded-2xl border border-zinc-800 p-5 transition-colors hover:border-emerald-500/60 hover:bg-zinc-900"
+                href={link.href}
+              >
+                <h3 className="font-semibold text-white">{link.label}</h3>
+                <p className="mt-2 text-sm leading-6 text-zinc-400">{link.description}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <footer className="border-t border-zinc-800 pt-8 text-sm text-zinc-500">
+          YOG Engine · Apache-2.0 · Built for AI-agent tool authorization.
+        </footer>
+      </div>
+    </main>
   );
 }

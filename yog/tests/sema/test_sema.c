@@ -169,6 +169,22 @@ static void test_wildcard_in_rule_head_is_rejected(void)
     TEST_CHECK(strstr(error.message, "wildcard") != NULL);
 }
 
+/* Regression (A3-2 HPC fuzzing): when the body binds a variable, the
+ * wildcard-in-head error path used to return without freeing the set of
+ * body-bound variables.  LeakSanitizer flags it in the YOG_SANITIZE build. */
+static void test_wildcard_in_rule_head_with_bound_body_is_rejected(void)
+{
+    static const char source[] =
+        "fact role(alice, admin)\n"
+        "rule odd(X, _):\n"
+        "    role(X, admin)\n";
+    YogSymbolTable symbols;
+    YogSemaError error;
+
+    TEST_CHECK(!check_source(source, &symbols, &error));
+    TEST_CHECK(strstr(error.message, "wildcard") != NULL);
+}
+
 static void test_recursion_is_rejected(void)
 {
     static const char source[] =
@@ -212,6 +228,7 @@ int main(void)
     test_body_predicate_must_be_defined();
     test_decision_head_is_exempt_from_range_restriction();
     test_wildcard_in_rule_head_is_rejected();
+    test_wildcard_in_rule_head_with_bound_body_is_rejected();
     test_recursion_is_rejected();
     test_duplicate_fact_is_allowed();
     return test_report("test_sema");
