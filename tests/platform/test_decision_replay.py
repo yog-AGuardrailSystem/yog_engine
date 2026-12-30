@@ -19,11 +19,9 @@ build ``yog/build*/yogc``.  CI builds it.
 """
 from __future__ import annotations
 
-import glob
 import hashlib
 import itertools
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -69,23 +67,22 @@ sys.path.insert(0, str(Path(__file__).parent))
 from test_gateway import TOOLS  # noqa: E402
 
 
-def find_yogc():
-    candidates = [os.environ.get("YOGC")] + sorted(
-        glob.glob(str(ROOT / "yog" / "build*" / ("yogc.exe" if os.name == "nt" else "yogc")))
-    )
-    for path in candidates:
-        if not path or not Path(path).exists():
-            continue
-        try:
-            if subprocess.run([path, "--version"], capture_output=True, timeout=20).returncode == 0:
-                return path
-        except (OSError, subprocess.SubprocessError):
-            continue
-    return None
+def _load_support():
+    integration_dir = str(ROOT / "tests" / "integration")
+    if integration_dir not in sys.path:
+        sys.path.insert(0, integration_dir)
+    import _support
+
+    return _support
 
 
-YOGC = find_yogc()
-pytestmark = pytest.mark.skipif(YOGC is None, reason="no usable yogc executable (build yog/ or set YOGC)")
+_support = _load_support()
+find_yogc = _support.find_yogc
+require_yogc = _support.require_yogc
+
+
+def _yogc() -> str:
+    return require_yogc()
 
 
 def _request(path: str) -> dict:
@@ -109,7 +106,7 @@ def _key(result: dict) -> tuple:
 
 @pytest.mark.parametrize("path", ["/workspace/notes.txt", "/etc/passwd"])
 def test_same_request_same_decision_200_times(path):
-    engine = YogcEngine(YOGC, str(POLICY_PATH))
+    engine = YogcEngine(_yogc(), str(POLICY_PATH))
     try:
         request = _request(path)
         keys = {_key(engine.check(request)) for _ in range(200)}
@@ -123,7 +120,7 @@ def test_same_request_same_decision_across_engine_restarts(path):
     request = _request(path)
     baseline = None
     for _ in range(5):
-        engine = YogcEngine(YOGC, str(POLICY_PATH))
+        engine = YogcEngine(_yogc(), str(POLICY_PATH))
         try:
             current = _key(engine.check(request))
         finally:
@@ -136,7 +133,7 @@ def test_same_request_same_decision_across_engine_restarts(path):
 
 def test_allow_and_deny_are_not_vacuous():
     """Guard against the replay tests passing because every decision is the same DENY."""
-    allow = YogcEngine(YOGC, str(POLICY_PATH))
+    allow = YogcEngine(_yogc(), str(POLICY_PATH))
     try:
         assert _key(allow.check(_request("/workspace/notes.txt")))[0] == "ALLOW"
         assert _key(allow.check(_request("/etc/passwd")))[0] == "DENY"
@@ -156,7 +153,7 @@ def test_shuffled_fact_order_does_not_change_the_decision(tmp_path):
         {"predicate": "team", "args": ["alice", "eng"]},
         {"predicate": "clearance", "args": ["alice", 3]},
     ]
-    engine = YogcEngine(YOGC, str(policy))
+    engine = YogcEngine(_yogc(), str(policy))
     try:
         baseline = None
         for order in itertools.permutations(facts):
@@ -184,7 +181,7 @@ def test_duplicate_json_keys_are_rejected(tmp_path):
         '"facts":[{"predicate":"role","args":["alice","admin"]}]}',
         encoding="utf-8",
     )
-    proc = subprocess.run([YOGC, "check-json", str(policy), str(request)],
+    proc = subprocess.run([_yogc(), "check-json", str(policy), str(request)],
                           capture_output=True, text=True, timeout=20)
     output = proc.stdout + proc.stderr
     assert proc.returncode != 0, output
@@ -225,7 +222,7 @@ def _corpus_digest(tmp_path: Path) -> str:
         state_provider=lambda: {"version": 1, "values": {"deletes_last_10m": 0}},
         clock=lambda: 1_700_000_000,
     )
-    engine = YogcEngine(YOGC, str(POLICY_PATH))
+    engine = YogcEngine(_yogc(), str(POLICY_PATH))
     try:
         for agent, tool, arguments in CORPUS:
             request = gateway.build_request(agent, tool, arguments)
@@ -240,7 +237,7 @@ def _corpus_digest(tmp_path: Path) -> str:
         {"predicate": "team", "args": ["alice", "eng"]},
         {"predicate": "clearance", "args": ["alice", 3]},
     ]
-    fact_engine = YogcEngine(YOGC, str(policy))
+    fact_engine = YogcEngine(_yogc(), str(policy))
     try:
         for order in itertools.permutations(facts):
             request = _fact_request(list(order))
