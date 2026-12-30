@@ -140,11 +140,51 @@ class Sidecar:
             self.metrics.inc("rejected")
             return _deny("request must be a JSON object", 400)
 
-        loaded = self.manager.current
+        # Take a lease on the snapshot so a concurrent reload cannot close its engine while this
+        # request is still evaluating against it.
+        loaded = self.manager.acquire_current()
         if loaded is None:
             self.metrics.inc("no_policy")
             return _deny("no policy is loaded", 503)
+        try:
+            return self._evaluate_loaded(loaded, request, started)
+        finally:
+            self.manager.release(loaded)
 
+    def _audit_error(self, loaded, request: dict) -> None:
+        if self.audit is None:
+            return
+        try:
+            self.audit.append({
+                "request_hash": request_hash(request),
+                "policy_hash": loaded.policy_hash,
+                "state_version": request.get("state", {}).get("version")
+                    if isinstance(request.get("state"), dict) else None,
+                "decision": "DENY", "obligations": [], "cached": False,
+                "error": True, "shadow": self.shadow,
+            })
+        except OSError:
+            self.metrics.inc("audit_failures")    # reply is already DENY; nothing ran
+
+    def _finish_engine_error(self, loaded, request: dict, status: int, reply: dict,
+                             started: float) -> tuple[int, dict]:
+        record_hash = request_hash(request)
+        if self.decision_log is not None:
+            try:
+                self.decision_log.write(self.decision_log.entry(
+                    request, reply, request_hash=record_hash, policy_hash=loaded.policy_hash,
+                    policy_version=loaded.policy_version,
+                    duration_ns=int((time.perf_counter() - started) * 1e9)))
+            except Exception:
+                self.metrics.inc("decision_log_failures")      # observability only: the decision stands
+        out = dict(reply)
+        out.update(policy_hash=loaded.policy_hash, request_hash=record_hash, cached=False)
+        if isinstance(request.get("request_id"), str):
+            out["request_id"] = request["request_id"]
+        self.metrics.inc("decisions_deny")
+        return status, out
+
+    def _evaluate_loaded(self, loaded, request: dict, started: float) -> tuple[int, dict]:
         cached = self.cache.get(request, loaded.policy_hash) if self.cache else None
         if cached is not None:
             result, from_cache = cached, True
@@ -158,20 +198,16 @@ class Sidecar:
                     self.metrics.inc("eval_timeouts")
                 elif isinstance(exc, EngineOverloadError):
                     self.metrics.inc("eval_overloads")
-                status, reply = _deny(f"engine unavailable: {exc}", 503, policy_hash=loaded.policy_hash)
-                if self.audit is not None:                 # RFC-U5: overload/timeout must be audited
-                    try:
-                        self.audit.append({
-                            "request_hash": request_hash(request),
-                            "policy_hash": loaded.policy_hash,
-                            "state_version": request.get("state", {}).get("version")
-                                if isinstance(request.get("state"), dict) else None,
-                            "decision": "DENY", "obligations": [], "cached": False,
-                            "error": True, "shadow": self.shadow,
-                        })
-                    except OSError:
-                        self.metrics.inc("audit_failures")    # reply is already DENY; nothing ran
-                return status, reply
+                status, reply = _deny(f"engine unavailable: {exc}", 503,
+                                      policy_hash=loaded.policy_hash)
+                self._audit_error(loaded, request)             # RFC-U5: overload/timeout must be audited
+                return self._finish_engine_error(loaded, request, status, reply, started)
+            except Exception as exc:
+                self.metrics.inc("internal_errors")
+                self._audit_error(loaded, request)             # unexpected backend faults are decisions too
+                status, reply = _deny(f"internal error: {type(exc).__name__}", 500,
+                                      policy_hash=loaded.policy_hash)
+                return self._finish_engine_error(loaded, request, status, reply, started)
             from_cache = False
             if self.cache and "error" not in result:
                 self.cache.put(request, loaded.policy_hash, result)

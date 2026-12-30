@@ -12,7 +12,7 @@ import json
 import threading
 import time
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Mapping, Optional
 
 from .bundle import BundleError, VerifiedBundle, verify_bundle
@@ -23,13 +23,40 @@ class PolicyError(Exception):
     """A bundle that was refused; the previous policy stays in force."""
 
 
-@dataclass(frozen=True)
+@dataclass
 class LoadedPolicy:
     engine: object
     policy_hash: str
     policy_version: int
     loaded_at: float
     source_map: list
+    _lease_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False, compare=False)
+    _leases: int = field(default=0, init=False, repr=False, compare=False)
+    _retired: bool = field(default=False, init=False, repr=False, compare=False)
+
+    def _acquire_lease(self) -> None:
+        with self._lease_lock:
+            if self._retired:
+                raise EngineError("policy snapshot is retired")
+            self._leases += 1
+
+    def _release_lease(self) -> None:
+        with self._lease_lock:
+            self._leases -= 1
+            if self._leases < 0:
+                raise RuntimeError("policy lease released too many times")
+            close = self._retired and self._leases == 0
+        if close:
+            self.engine.close()
+
+    def _retire(self) -> None:
+        with self._lease_lock:
+            if self._retired:
+                return
+            self._retired = True
+            close = self._leases == 0
+        if close:
+            self.engine.close()
 
 
 class PolicyManager:
@@ -42,6 +69,7 @@ class PolicyManager:
         self._clock = clock
         self._on_swap = on_swap
         self._lock = threading.Lock()
+        self._reload_lock = threading.Lock()
         self._current: Optional[LoadedPolicy] = None
         self.last_error: Optional[str] = None
 
@@ -49,6 +77,18 @@ class PolicyManager:
     def current(self) -> Optional[LoadedPolicy]:
         with self._lock:
             return self._current
+
+    def acquire_current(self) -> Optional[LoadedPolicy]:
+        """Return the current snapshot with a lease that defers its close until released."""
+        with self._lock:
+            current = self._current
+            if current is not None:
+                current._acquire_lease()
+            return current
+
+    def release(self, loaded: Optional[LoadedPolicy]) -> None:
+        if loaded is not None:
+            loaded._release_lease()
 
     def load_bundle(self, doc: dict) -> LoadedPolicy:
         """Verifies, stages and swaps in a bundle.  Raises :class:`PolicyError` and changes nothing on failure."""
@@ -61,6 +101,12 @@ class PolicyManager:
             raise PolicyError(str(exc)) from exc
 
     def _load(self, doc: dict) -> LoadedPolicy:
+        # Serialize the read-floor/stage/swap sequence so concurrent reloads cannot swap an older
+        # staged bundle over a newer one.
+        with self._reload_lock:
+            return self._load_serialized(doc)
+
+    def _load_serialized(self, doc: dict) -> LoadedPolicy:
         with self._lock:
             floor = self._current.policy_version if self._current else 0
             now = _dt.datetime.fromtimestamp(self._clock(), _dt.timezone.utc)
@@ -79,7 +125,7 @@ class PolicyManager:
             old, self._current = self._current, loaded
         self.last_error = None
         if old is not None:
-            old.engine.close()                    # waits for any in-flight check on the old engine
+            old._retire()                         # closes immediately or after its last live lease
         if self._on_swap is not None:
             self._on_swap(loaded)
         return loaded
@@ -96,10 +142,11 @@ class PolicyManager:
                 raise PolicyError(f"self-test {number} failed: expected {test['expect']}, got {got}")
 
     def close(self) -> None:
-        with self._lock:
-            current, self._current = self._current, None
-        if current is not None:
-            current.engine.close()
+        with self._reload_lock:
+            with self._lock:
+                current, self._current = self._current, None
+            if current is not None:
+                current._retire()
 
 
 class Syncer:

@@ -136,9 +136,13 @@ to 1 MiB.
 worker owns an isolated engine backend. When the bounded queue is full, the sidecar returns HTTP 503 with
 `decision: DENY` and a reason containing `EVAL_OVERLOAD`; when an evaluation exceeds its deadline, it
 returns HTTP 503 with `decision: DENY` and a reason containing `EVAL_TIMEOUT`. Both are audited with an
-`error: true` record and increment `yog_engine_errors_total` plus `yog_eval_overloads_total` or
-`yog_eval_timeouts_total` respectively. Policy reload swaps the active immutable policy snapshot and drains
-in-flight evaluations on the retired engine before closing it.
+`error: true` record, echoed `request_id`, decision-log entry and `yog_decisions_deny_total`, and increment
+`yog_engine_errors_total` plus `yog_eval_overloads_total` or `yog_eval_timeouts_total` respectively.
+Unexpected backend errors are audited as `DENY` too. `--engine library` applies the same evaluation budget
+through the native engine limits. Policy reloads are serialized, and each snapshot is written to a unique
+immutable policy file so crash/timeout recovery can never pick up a newer snapshot. The active snapshot is
+leased per check; reload swaps atomically and drains in-flight evaluations on the retired engine before
+closing it.
 
 ## 7. Approval token , implemented (`yog_platform/approvals.py`)
 
