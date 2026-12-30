@@ -14,6 +14,7 @@ from __future__ import annotations
 import ctypes
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -39,8 +40,16 @@ def _manifest() -> dict:
 
 def _shared_library() -> str | None:
     names = ["yog.dll", "libyog.dylib", "libyog.so"]
-    roots = [ROOT / "yog"] + sorted(ROOT.glob("yog/build*"))
+    preferred = os.environ.get("YOG_LIBRARY")
+    if preferred and Path(preferred).is_file():
+        return preferred
+    # Prefer unsanitized release builds: loading an ASan-instrumented library into the unsanitized
+    # Python test process makes the ASan runtime exit before pytest can report a result.
+    roots = [ROOT / "yog" / "build-release", ROOT / "yog" / "build", ROOT / "yog"]
+    roots += sorted(p for p in ROOT.glob("yog/build*") if p not in roots)
     for root in roots:
+        if root.is_file():
+            return str(root)
         for name in names:
             for candidate in sorted(root.rglob(name)):
                 if candidate.is_file():
