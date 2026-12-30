@@ -1,0 +1,145 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "yog-sidecar.fullname" . }}
+  labels:
+    {{- include "yog-sidecar.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "yog-sidecar.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "yog-sidecar.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: yog-sidecar
+          image: {{ include "yog-sidecar.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - "--yogc"
+            - "/usr/local/bin/yogc"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - {{ .Values.service.port | quote }}
+            - "--bundle"
+            - "/policy/current.yogb"
+            - "--pub"
+            - "main:/keys/main.pub"
+            - "--audit"
+            - "/audit/audit.log"
+            {{- if .Values.tls.enabled }}
+            - "--tls-cert"
+            - "/tls/tls.crt"
+            - "--tls-key"
+            - "/tls/tls.key"
+            - "--tls-min-version"
+            - {{ .Values.tls.minVersion | quote }}
+            {{- if .Values.tls.clientCaSecretName }}
+            - "--tls-client-ca"
+            - "/tls-ca/ca.crt"
+            {{- end }}
+            {{- end }}
+            {{- if .Values.auth.tokenSecretName }}
+            - "--admin-token-file"
+            - "/auth/{{ .Values.auth.tokenSecretKey }}"
+            {{- end }}
+            {{- if .Values.auth.requireCheckAuth }}
+            - "--require-check-auth"
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          readinessProbe:
+            {{- if and .Values.tls.enabled .Values.tls.clientCaSecretName }}
+            tcpSocket:
+              port: {{ .Values.service.port }}
+            {{- else }}
+            httpGet:
+              path: /healthz
+              port: {{ .Values.service.port }}
+              scheme: {{ if .Values.tls.enabled }}HTTPS{{ else }}HTTP{{ end }}
+            {{- end }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            {{- if and .Values.tls.enabled .Values.tls.clientCaSecretName }}
+            tcpSocket:
+              port: {{ .Values.service.port }}
+            {{- else }}
+            httpGet:
+              path: /healthz
+              port: {{ .Values.service.port }}
+              scheme: {{ if .Values.tls.enabled }}HTTPS{{ else }}HTTP{{ end }}
+            {{- end }}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          volumeMounts:
+            - name: policy
+              mountPath: /policy
+              readOnly: true
+            - name: keys
+              mountPath: /keys
+              readOnly: true
+            - name: audit
+              mountPath: /audit
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.tls.enabled }}
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            {{- if .Values.tls.clientCaSecretName }}
+            - name: tls-ca
+              mountPath: /tls-ca
+              readOnly: true
+            {{- end }}
+            {{- end }}
+            {{- if .Values.auth.tokenSecretName }}
+            - name: auth-tokens
+              mountPath: /auth
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: policy
+          configMap:
+            name: {{ .Values.policy.configMapName | quote }}
+        - name: keys
+          configMap:
+            name: {{ .Values.policy.publicKeysConfigMapName | quote }}
+        - name: audit
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "yog-sidecar.fullname" . }}-audit
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.tls.enabled }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.secretName | quote }}
+        {{- if .Values.tls.clientCaSecretName }}
+        - name: tls-ca
+          secret:
+            secretName: {{ .Values.tls.clientCaSecretName | quote }}
+        {{- end }}
+        {{- end }}
+        {{- if .Values.auth.tokenSecretName }}
+        - name: auth-tokens
+          secret:
+            secretName: {{ .Values.auth.tokenSecretName | quote }}
+        {{- end }}

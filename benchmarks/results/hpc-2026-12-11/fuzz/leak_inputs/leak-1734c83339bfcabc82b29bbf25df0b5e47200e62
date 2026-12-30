@@ -1,0 +1,6 @@
+version 2
+
+# any
+rule run_oL(U,U, _,U, "el"):
+  n(U)
+ 

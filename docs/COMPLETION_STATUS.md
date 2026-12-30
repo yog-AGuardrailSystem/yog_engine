@@ -38,7 +38,10 @@ External-only blockers that cannot be completed from the repository:
 
 - an independent human security review of the engine;
 - real external beta users;
-- a live LLM attack-success-rate run (needs an API key and model budget);
+- a pinned, independently reproducible live LLM attack-success-rate run (a local
+  one-off AgentDojo run is recorded under `benchmarks/agent_security/results/live_runs/`,
+  but its reviewed ASR was zero in both arms and its source snapshot/raw traces
+  are not on `main`; reproducible validation needs an API key and model budget);
 - a live OpenFGA server comparison (needs a deployed service).
 
 For each, the repository will contain the reviewer package, programme, runner

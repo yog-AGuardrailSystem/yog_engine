@@ -1,10 +1,11 @@
 # Agent Security Benchmarks: Consolidated Report
 
-Status: working report for the `feat/agent-security-benchmarks` branch. All
-numbers below were produced by the commands in [Reproduce](#reproduce) on
-2026-11-27.
+Status: historical working report. The offline benchmark figures below were
+produced by the commands in [Reproduce](#reproduce) on 2026-11-27. A later,
+one-off local live AgentDojo run is summarized separately below; it is not a
+reproduction of these offline evaluations.
 
-This report covers six separate pieces of evidence:
+This report covers six historical evidence areas and one separately documented later live run:
 
 1. **AgentDojo** policy interception (offline, deterministic).
 2. **InjecAgent** least-privilege interception (offline, deterministic).
@@ -21,10 +22,27 @@ through a YOG policy and report whether a call is `ALLOW`,
 `REQUIRE_APPROVAL` or `DENY`. A real agent may emit different calls, may be
 steered by the injection text, or may recover from a blocked call.
 
-A live ASR number requires running a model in the loop. The runner exists
-(`benchmarks/agent_security/run_agentdojo_live.py`) but has **not** been
-executed because it needs an API key and a model budget. No ASR figure is
-claimed here.
+The live runner exists (`benchmarks/agent_security/run_agentdojo_live.py`), and
+one local model-in-the-loop run is now recorded in the [AgentDojo v1.2.2 run
+report](../benchmarks/agent_security/results/live_runs/agentdojo-v1.2.2-2026-12-26/report.md).
+That report distinguishes the raw ASR flags from the hand-reviewed refusals
+and explains why the one-off result does **not** demonstrate mitigation. Its
+frozen source snapshot matched its freeze manifest according to an independent
+security audit, but the snapshot and raw traces remain uncommitted; it is not
+independently reproducible from this PR or `main`. Do not treat the WIP branch
+as a reproduction. This one run does not replace repeated, independently
+reproducible validation.
+
+## Recorded local AgentDojo run
+
+The one-off run completed 949 pairs per arm: guarded utility was 831/949
+(87.57%) and unguarded utility was 869/949 (91.57%). Raw ASR flags were 18/949
+and 17/949, respectively. All 35 flags were hand-reviewed as refusals, so
+reviewed ASR was 0 in both arms. This is a recorded local observation, not a
+mitigation claim. There was one model alias, one attack configuration, and one
+run; provider accounts were pooled, execution amendments occurred, and there
+were no five-run repetitions. See the [compact report](../benchmarks/agent_security/results/live_runs/agentdojo-v1.2.2-2026-12-26/report.md)
+for source-snapshot differences and reproduction limits.
 
 ## 1. AgentDojo (offline policy interception)
 
@@ -290,7 +308,12 @@ Implemented and tested on this branch:
 
 Not done, and not claimed:
 
-- Live LLM-in-the-loop ASR. Needs an API key and model budget.
+- A pinned, independently reproducible or repeated live-model ASR evaluation. A
+  local one-off AgentDojo v1.2.2 model-in-the-loop run is recorded under
+  `benchmarks/agent_security/results/live_runs/` (949 pairs per arm; reviewed
+  ASR 0 in both arms because all 35 raw ASR flags were hand-reviewed as
+  refusals, so it demonstrates neither attack success nor mitigation). Its
+  frozen source snapshot and raw traces are not on `main`.
 - Native C temporal/sequence operators and VM history buffers.
 - VM-level taint propagation; the host projects the facts today, and the
   benchmark now exercises that path.

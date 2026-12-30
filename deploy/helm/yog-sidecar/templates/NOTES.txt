@@ -1,0 +1,13 @@
+YOG sidecar has been deployed.
+
+Audit log persistence:
+{{- if .Values.persistence.enabled }}
+  PersistentVolumeClaim: {{ include "yog-sidecar.fullname" . }}-audit ({{ .Values.persistence.size }})
+  Audit logs are written to /audit/audit.log and survive pod restarts.
+{{- else }}
+  WARNING: persistence.enabled is false; audit logs use emptyDir and WILL be lost on restart.
+{{- end }}
+
+Verify health:
+  kubectl port-forward svc/{{ include "yog-sidecar.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+  curl -sf {{ if .Values.tls.enabled }}-k https{{ else }}http{{ end }}://127.0.0.1:{{ .Values.service.port }}/healthz
