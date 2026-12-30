@@ -7,6 +7,7 @@ test_real_engine.py.
 import json
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -225,6 +226,89 @@ def test_engine_faults_never_become_an_allow(tmp_path, exc, status):
     assert got == status and body["decision"] == "DENY" and "error" in body
     manager.current.engine.fail = None
     assert post(car, REQ)[1]["decision"] == "ALLOW"               # and it recovers
+
+
+def test_engine_timeout_is_audited_and_denied(tmp_path):
+    from yog_platform.engine import PooledEngine
+
+    pool = PooledEngine(
+        lambda: YogcEngine(FAKE + ["hang"], "policy.yog", timeout=0.5),
+        workers=1, max_queue_depth=1, eval_timeout_ms=300,
+    )
+    manager = policy.PolicyManager(lambda _text: pool, KEYS)
+    manager.load_bundle(doc(1))
+    log = audit_mod.AuditLog(str(tmp_path / "audit.log"))
+    car = sidecar.Sidecar(manager, audit=log)
+    try:
+        status, body = post(car, REQ)
+        assert status == 503 and body["decision"] == "DENY"
+        assert "EVAL_TIMEOUT" in body["reason"] and "error" in body
+        lines = Path(log.path).read_text().splitlines()
+        assert len(lines) == 1
+        record = json.loads(lines[0])
+        assert record["decision"] == "DENY" and record["error"] is True
+        assert record["cached"] is False and record["obligations"] == []
+        assert "yog_eval_timeouts_total 1" in car.metrics_text()
+    finally:
+        manager.close()
+
+
+def test_engine_overload_is_audited_and_denied(tmp_path):
+    from yog_platform.engine import PooledEngine
+
+    started, release = threading.Event(), threading.Event()
+
+    class _BlockingBackend:
+        def check(self, request):
+            started.set()
+            release.wait(5.0)
+            return {"decision": "ALLOW", "reason": "late", "matched_line": 1,
+                    "policy_version": 1, "obligations": []}
+
+        def close(self):
+            pass
+
+        def kill_now(self):
+            release.set()
+
+    pool = PooledEngine(
+        lambda: _BlockingBackend(), workers=1, max_queue_depth=1, eval_timeout_ms=10_000)
+    manager = policy.PolicyManager(lambda _text: pool, KEYS)
+    manager.load_bundle(doc(1))
+    log = audit_mod.AuditLog(str(tmp_path / "audit.log"))
+    car = sidecar.Sidecar(manager, audit=log)
+    errors = []
+
+    def occupy(request):
+        try:
+            pool.check(request)
+        except BaseException as exc:
+            errors.append(exc)
+
+    first = threading.Thread(target=occupy, args=(dict(REQ, resource="ok_first"),), daemon=True)
+    second = threading.Thread(target=occupy, args=(dict(REQ, resource="ok_second"),), daemon=True)
+    first.start()
+    try:
+        assert started.wait(2.0), "hung worker never started"
+        second.start()
+        deadline = time.monotonic() + 2.0
+        while pool._queue.qsize() < 1 and time.monotonic() < deadline:
+            time.sleep(0.005)
+        assert pool._queue.qsize() == 1, "second request did not fill the bounded queue"
+        status, body = post(car, REQ)
+        assert status == 503 and body["decision"] == "DENY"
+        assert "EVAL_OVERLOAD" in body["reason"] and "error" in body
+        lines = Path(log.path).read_text().splitlines()
+        assert len(lines) == 1
+        record = json.loads(lines[0])
+        assert record["decision"] == "DENY" and record["error"] is True
+        assert record["cached"] is False and record["obligations"] == []
+        assert "yog_eval_overloads_total 1" in car.metrics_text()
+    finally:
+        release.set()
+        manager.close()
+        first.join(timeout=2.0)
+        second.join(timeout=2.0)
 
 
 def test_unwritable_audit_log_denies(tmp_path):
