@@ -11,6 +11,11 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 dependencies = []
+[project.optional-dependencies]
+test = [
+    "cryptography",
+    "PyYAML",
+]
 
 [tool.setuptools]
 package-dir = {"" = "reference"}
