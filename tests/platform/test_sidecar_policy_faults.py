@@ -17,7 +17,7 @@ import pytest
 from yog_platform import audit as audit_mod
 from yog_platform import bundle, cache, ed25519, policy, sidecar
 from yog_platform.decision_log import DecisionLog
-from yog_platform.engine import EngineError, PooledEngine, YogcEngine
+from yog_platform.engine import EngineError, YogcEngine
 
 HERE = Path(__file__).parent
 FAKE = [sys.executable, str(HERE / "fake_yogc.py")]
@@ -279,6 +279,8 @@ def test_engine_faults_never_become_an_allow(tmp_path, exc, status):
 
 
 def test_engine_timeout_is_audited_and_denied(tmp_path):
+    from yog_platform.engine import PooledEngine
+
     pool = PooledEngine(
         lambda: YogcEngine(FAKE + ["hang"], "policy.yog", timeout=0.5),
         workers=1, max_queue_depth=1, eval_timeout_ms=300,
@@ -308,6 +310,8 @@ def test_engine_timeout_is_audited_and_denied(tmp_path):
 
 
 def test_engine_overload_is_audited_and_denied(tmp_path):
+    from yog_platform.engine import PooledEngine
+
     started, release = threading.Event(), threading.Event()
 
     class _BlockingBackend:
@@ -370,6 +374,8 @@ def test_engine_overload_is_audited_and_denied(tmp_path):
 
 
 def test_reload_defers_engine_close_until_leased_request_finishes(tmp_path):
+    from yog_platform.engine import PooledEngine
+
     check_entered, allow_check = threading.Event(), threading.Event()
     backends = []
 
