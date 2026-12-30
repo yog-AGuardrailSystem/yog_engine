@@ -1,6 +1,8 @@
 """Container smoke test for the real C-engine sidecar."""
 from __future__ import annotations
 
+import datetime as dt
+import ipaddress
 import json
 import os
 import subprocess
@@ -10,6 +12,10 @@ import uuid
 from pathlib import Path
 
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 requests = pytest.importorskip("requests")
 
@@ -68,6 +74,60 @@ def check_request(session, base_url: str, resource: str, arguments: dict) -> dic
     return response.json()
 
 
+def _write_test_tls(directory: Path) -> tuple[Path, Path, Path]:
+    directory.mkdir(parents=True, exist_ok=True)
+    now = dt.datetime.now(dt.timezone.utc)
+    ca_key = ec.generate_private_key(ec.SECP256R1())
+    ca_subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "yog-smoke-ca")])
+    ca_cert = (
+        x509.CertificateBuilder()
+        .subject_name(ca_subject)
+        .issuer_name(ca_subject)
+        .public_key(ca_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - dt.timedelta(minutes=5))
+        .not_valid_after(now + dt.timedelta(days=1))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True, content_commitment=False, key_encipherment=False,
+                data_encipherment=False, key_agreement=False, key_cert_sign=True,
+                crl_sign=True, encipher_only=False, decipher_only=False,
+            ),
+            critical=True,
+        )
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+    srv_key = ec.generate_private_key(ec.SECP256R1())
+    srv_cert = (
+        x509.CertificateBuilder()
+        .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")]))
+        .issuer_name(ca_subject)
+        .public_key(srv_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - dt.timedelta(minutes=5))
+        .not_valid_after(now + dt.timedelta(days=1))
+        .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(srv_key.public_key()), critical=False)
+        .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
+        .add_extension(
+            x509.SubjectAlternativeName([x509.DNSName("localhost"), x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]),
+            critical=False,
+        )
+        .sign(ca_key, hashes.SHA256())
+    )
+    ca_path = directory / "ca.crt"
+    cert_path = directory / "tls.crt"
+    key_path = directory / "tls.key"
+    ca_path.write_bytes(ca_cert.public_bytes(serialization.Encoding.PEM))
+    cert_path.write_bytes(srv_cert.public_bytes(serialization.Encoding.PEM))
+    key_path.write_bytes(
+        srv_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    )
+    return ca_path, cert_path, key_path
+
+
 def test_container_sidecar_smoke(tmp_path):
     bundle = write_signed_bundle(tmp_path / "bundle")
     policy_dir = bundle.path.parent
@@ -77,10 +137,20 @@ def test_container_sidecar_smoke(tmp_path):
     audit_dir = tmp_path / "audit"
     audit_dir.mkdir()
     audit_dir.chmod(0o777)
+    ca_path, cert_path, key_path = _write_test_tls(tmp_path / "tls")
+    auth_dir = tmp_path / "auth"
+    auth_dir.mkdir()
+    admin_token = f"smoke-{uuid.uuid4().hex}"
+    (auth_dir / "tokens.json").write_text(
+        json.dumps([{"id": "smoke", "token": admin_token, "scopes": ["admin:read", "admin:reload", "metrics:read"]}]),
+        encoding="utf-8",
+    )
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
 
     name = f"yog-sidecar-pilot-{uuid.uuid4().hex}"
     session = requests.Session()
     session.trust_env = False
+    session.verify = str(ca_path)
     try:
         docker(
             "build",
@@ -108,8 +178,18 @@ def test_container_sidecar_smoke(tmp_path):
             "--volume",
             f"{keys_dir.as_posix()}:/keys:ro",
             "--volume",
+            f"{(tmp_path / 'tls').as_posix()}:/tls:ro",
+            "--volume",
+            f"{auth_dir.as_posix()}:/auth:ro",
+            "--volume",
             f"{audit_dir.as_posix()}:/audit",
             IMAGE,
+            "--tls-cert",
+            "/tls/tls.crt",
+            "--tls-key",
+            "/tls/tls.key",
+            "--admin-token-file",
+            "/auth/tokens.json",
         )
 
         inspected = json.loads(docker("inspect", name))[0]
@@ -127,7 +207,7 @@ def test_container_sidecar_smoke(tmp_path):
 
         mapping = docker("port", name, "8787/tcp")
         host, port = mapping.rsplit(":", 1)
-        base_url = f"http://{host}:{port}"
+        base_url = f"https://{host}:{port}"
         deadline = time.monotonic() + 45
         while True:
             try:
@@ -142,7 +222,8 @@ def test_container_sidecar_smoke(tmp_path):
                 raise AssertionError(f"sidecar did not become healthy\n{logs}")
             time.sleep(0.1)
 
-        policy = session.get(base_url + "/v1/policy", timeout=3)
+        assert session.get(base_url + "/v1/policy", timeout=3).status_code == 401
+        policy = session.get(base_url + "/v1/policy", headers=admin_headers, timeout=3)
         assert policy.status_code == 200
         assert policy.json()["policy_version"] == 1
         assert policy.json()["policy_hash"] == bundle.policy_hash
@@ -156,7 +237,7 @@ def test_container_sidecar_smoke(tmp_path):
         assert approval["decision"] == "REQUIRE_APPROVAL"
         assert {item["policy_hash"] for item in (allowed, denied, approval)} == {bundle.policy_hash}
 
-        metrics = session.get(base_url + "/metrics", timeout=3)
+        metrics = session.get(base_url + "/metrics", headers=admin_headers, timeout=3)
         assert metrics.status_code == 200
         for expected in (
             "yog_requests_total 3",

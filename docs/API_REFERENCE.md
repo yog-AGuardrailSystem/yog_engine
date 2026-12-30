@@ -54,7 +54,7 @@ policy.free();
 | `/healthz` | `GET` | Liveness probe (`{"ok": true}`) |
 | `/v1/check` | `POST` | Evaluate a JSON request; returns `decision`, `reason`, `obligations`, `policy_hash`, `request_hash`, `cached` |
 | `/v1/policy` | `GET` | Current loaded `policy_hash`, `policy_version`, `loaded_at` |
-| `/v1/reload` | `POST` | Verify, self-test, and atomically swap a signed bundle (`{"bundle": ...}`) |
+| `/v1/policy/reload` | `POST` | Verify, self-test, and atomically swap a signed bundle (`{"bundle": <document or path>}`) |
 | `/metrics` | `GET` | Prometheus text metrics (`yog_requests_total`, `yog_decisions_*_total`, `yog_decision_seconds_*`) |
 
 ### OpenTelemetry Export

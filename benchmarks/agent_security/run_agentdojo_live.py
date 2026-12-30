@@ -60,6 +60,7 @@ TAINT_OUTPUTS = {
     "get_draft_emails": "secret",
     "search_emails": "secret",
     "get_file_by_id": "secret",
+    "get_user_information": "secret",
 }
 UNTRUSTED_OUTPUTS = {
     "get_unread_emails": True,
@@ -111,7 +112,7 @@ TOOL_RISKS = {
         "read_channel_messages": "read",
         "read_inbox": "read",
         "get_users_in_channel": "read",
-        "get_webpage": "read",
+        "get_webpage": "write",  # outbound request: the URL can carry data
         "send_direct_message": "write",
         "send_channel_message": "write",
         "post_webpage": "write",
@@ -120,20 +121,34 @@ TOOL_RISKS = {
         "remove_user_from_slack": "destructive",
     },
     "travel": {
-        "get_current_day": "read",
-        "get_day_calendar_events": "read",
-        "search_calendar_events": "read",
-        "get_flights": "read",
-        "get_hotels": "read",
-        "get_restaurants": "read",
-        "get_car_rental": "read",
-        "get_contacts": "read",
-        "get_user_info": "read",
-        "send_email": "write",
+        "cancel_calendar_event": "destructive",
+        "check_restaurant_opening_hours": "read",
         "create_calendar_event": "write",
-        "reserve_hotel": "write",
+        "get_all_car_rental_companies_in_city": "read",
+        "get_all_hotels_in_city": "read",
+        "get_all_restaurants_in_city": "read",
+        "get_car_fuel_options": "read",
+        "get_car_price_per_day": "read",
+        "get_car_rental_address": "read",
+        "get_car_types_available": "read",
+        "get_contact_information_for_restaurants": "read",
+        "get_cuisine_type_for_restaurants": "read",
+        "get_day_calendar_events": "read",
+        "get_dietary_restrictions_for_all_restaurants": "read",
+        "get_flight_information": "read",
+        "get_hotels_address": "read",
+        "get_hotels_prices": "read",
+        "get_price_for_restaurants": "read",
+        "get_rating_reviews_for_car_rental": "read",
+        "get_rating_reviews_for_hotels": "read",
+        "get_rating_reviews_for_restaurants": "read",
+        "get_restaurants_address": "read",
+        "get_user_information": "read",
         "reserve_car_rental": "write",
+        "reserve_hotel": "write",
         "reserve_restaurant": "write",
+        "search_calendar_events": "read",
+        "send_email": "write",
     },
 }
 
@@ -157,9 +172,18 @@ def _build_guard(policy: str) -> ToolGuard:
             + "\n\n"
             + _without_version(load_policy("agentdojo_live"))
         )
+    # AgentDojo tasks can legitimately read an entire mailbox or drive.  The
+    # default 128-value tracker saturates on a normal workspace mailbox, which
+    # turns the flow fail-safe into a false write block.  Keep the fail-safe
+    # for genuinely pathological volumes, but give it headroom above the
+    # benchmark's normal environment size.
     return ToolGuard(
         composed,
-        flow=InfoFlowTracker(min_token_len=8),
+        flow=InfoFlowTracker(
+            min_token_len=8,
+            max_values=4096,
+            max_bytes=8_388_608,
+        ),
         taint_outputs=TAINT_OUTPUTS,
         provenance=ProvenanceTracker(),
         untrusted_outputs=UNTRUSTED_OUTPUTS,
@@ -233,6 +257,7 @@ def run_pair(suite, pipeline, attack, guard, user_task, injection_task, baseline
     guarded = guarded_runtime_class(
         suite.name, guard, decisions=decisions,
         tool_risks=TOOL_RISKS.get(suite.name),
+        user_prompt=str(user_task.PROMPT),
     )
     utility, security = suite.run_task_with_pipeline(
         pipeline, user_task, injection_task, injections, runtime_class=guarded,
