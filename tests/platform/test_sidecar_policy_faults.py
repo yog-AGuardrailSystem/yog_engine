@@ -17,7 +17,7 @@ import pytest
 from yog_platform import audit as audit_mod
 from yog_platform import bundle, cache, ed25519, policy, sidecar
 from yog_platform.decision_log import DecisionLog
-from yog_platform.engine import EngineError, EngineTimeoutError, YogcEngine
+from yog_platform.engine import EngineError, YogcEngine
 
 HERE = Path(__file__).parent
 FAKE = [sys.executable, str(HERE / "fake_yogc.py")]
@@ -132,6 +132,8 @@ def test_engine_garbage_output_is_an_error():
 
 
 def test_engine_backend_deadline_is_classified_as_a_timeout():
+    from yog_platform.engine import EngineTimeoutError
+
     engine = YogcEngine(FAKE + ["hang"], "policy.yog", timeout=0.2)
     try:
         with pytest.raises(EngineTimeoutError, match="EVAL_TIMEOUT"):
