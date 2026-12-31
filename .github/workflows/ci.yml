@@ -109,7 +109,7 @@ jobs:
     timeout-minutes: 30
     env:
       YOG_LIB_DIR: ${{ github.workspace }}/yog/build-release
-      YOG_LIBRARY: ${{ github.workspace }}/yog/build-release/libyog.so
+      YOG_LIBRARY: ${{ github.workspace }}/yog/build-release/libyog.so.1.0.0
       LD_LIBRARY_PATH: ${{ github.workspace }}/yog/build-release
     steps:
       - name: Checkout
@@ -256,9 +256,8 @@ jobs:
           if-no-files-found: ignore
 
   wasm:
-    name: WebAssembly build (non-blocking)
+    name: WebAssembly build
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 20
     container:
       image: emscripten/emsdk:3.1.64
@@ -282,6 +281,13 @@ jobs:
     name: Python reference tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    needs: engine-artifact
+    env:
+      YOGC: ${{ github.workspace }}/yog/build-release/yogc
+      YOG_LIB_DIR: ${{ github.workspace }}/yog/build-release
+      YOG_LIBRARY: ${{ github.workspace }}/yog/build-release/libyog.so.1.0.0
+      LD_LIBRARY_PATH: ${{ github.workspace }}/yog/build-release
+      YOG_REQUIRE_ENGINE: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -293,8 +299,22 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install pytest
-        run: python -m pip install --upgrade pip pytest
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --requirement requirements-test.txt
+
+      - name: Download built Linux engine
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: yog-engine-linux
+          path: yog/build-release
+
+      - name: Check built engine artifacts
+        run: |
+          test -x "$YOGC"
+          test -f "$YOG_LIBRARY"
+          "$YOGC" --version
 
       - name: Check the frozen C ABI
         run: python tools/abi_snapshot.py --check
@@ -307,3 +327,25 @@ jobs:
           else
             python -m pytest yog/tests -q
           fi
+
+  engine-artifact:
+    name: Build Linux engine artifact for Python tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build Release engine
+        run: |
+          cmake -S yog -B yog/build-release -DCMAKE_BUILD_TYPE=Release
+          cmake --build yog/build-release --parallel
+
+      - name: Upload engine artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: yog-engine-linux
+          path: yog/build-release/
+          if-no-files-found: error
