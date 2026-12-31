@@ -325,7 +325,7 @@ def cmd_serve(args) -> int:
                     sidecar.cache.clear()
                 stop.wait(args.sync_interval)
         threading.Thread(target=loop, daemon=True).start()
-    server = make_server(sidecar, args.host, args.port, tls=tls)
+    server = make_server(sidecar, args.host, args.port, tls=tls, max_connections=args.max_connections)
     scheme = "https" if tls is not None else "http"
     print(f"yog sidecar listening on {scheme}://{args.host}:{server.server_address[1]}", flush=True)
     try:
@@ -389,6 +389,7 @@ def main(argv=None) -> int:
     p.add_argument("--engine-workers", type=int, default=None)
     p.add_argument("--max-queue-depth", type=int, default=64)
     p.add_argument("--eval-timeout-ms", type=int, default=5000)
+    p.add_argument("--max-connections", type=int, default=256)
     p.add_argument("--audit"); p.add_argument("--host", default="127.0.0.1"); p.add_argument("--port", type=int, default=8787)
     p.add_argument("--cache-ttl", type=float, default=30.0); p.add_argument("--bundle-dir")
     p.add_argument("--decision-log", help="write OPA-shaped decision log lines to this file")

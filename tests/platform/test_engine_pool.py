@@ -306,9 +306,13 @@ def test_pool_cancelled_item_does_not_corrupt_next_result():
     replaced = threading.Event()
     created = []
 
+    class _Hanging(_EchoBackend):
+        def kill_now(self):
+            release.set()
+
     def factory():
         index = len(created)
-        backend = _EchoBackend(
+        backend = _Hanging(
             started=started if index == 0 else None,
             release=release if index == 0 else None,
             stale_reason="stale:first" if index == 0 else None,
@@ -323,8 +327,7 @@ def test_pool_cancelled_item_does_not_corrupt_next_result():
         with pytest.raises(engine_mod.EngineTimeoutError, match="EVAL_TIMEOUT"):
             pool.check(dict(REQ, resource="ok_first"))
         assert started.is_set()
-        release.set()
-        assert replaced.wait(2.0), "cancelled backend was not retired and replaced"
+        assert replaced.wait(2.0), "hung backend was not retired and replaced"
         result = pool.check(dict(REQ, resource="ok_second"))
         assert result["decision"] == "ALLOW"
         assert result["reason"] == "echo:ok_second"
@@ -349,7 +352,8 @@ def test_pool_completion_at_deadline_does_not_poison_worker(monkeypatch):
             super().set()
 
     monkeypatch.setattr(engine_mod, "threading", types.SimpleNamespace(
-        Event=_SlowSetEvent, Lock=real_threading.Lock, Thread=real_threading.Thread))
+        Event=_SlowSetEvent, Lock=real_threading.Lock, Thread=real_threading.Thread,
+        Timer=real_threading.Timer))
     created = []
 
     class _Backend:
@@ -680,3 +684,49 @@ def test_real_pool_matches_reference(tmp_path):
     for request, result in zip(requests, got):
         want = reference.check(request)
         assert result.get("decision") == want.get("decision"), (request, result, want)
+
+
+class _Timed:
+    def __init__(self, seconds):
+        self.seconds, self.calls, self.killed = seconds, [], False
+
+    def check(self, request):
+        self.calls.append(request["resource"])
+        time.sleep(self.seconds)
+        return {"decision": "ALLOW", "reason": request["resource"], "obligations": []}
+
+    def close(self):
+        pass
+
+    def kill_now(self):
+        self.killed = True
+
+
+def _burst(pool, count):
+    def one(i):
+        try:
+            return pool.check(dict(REQ, resource=f"ok_{i}"))
+        except EngineError as exc:
+            return exc
+
+    with concurrent.futures.ThreadPoolExecutor(count) as executor:
+        return list(executor.map(one, range(count)))
+
+
+def test_overload_does_not_retire_healthy_backends_or_run_stale_requests():
+    created = []
+
+    def factory():
+        created.append(_Timed(0.3))
+        return created[-1]
+
+    pool = engine_mod.PooledEngine(factory, workers=1, max_queue_depth=8, eval_timeout_ms=500)
+    try:
+        results = _burst(pool, 5)
+        assert sum(isinstance(r, dict) for r in results) >= 1
+        time.sleep(0.6)
+        assert len(created) == 1 and not created[0].killed
+        assert len(created[0].calls) <= 2              # the rest had no time left and were not run
+        assert pool.check(dict(REQ, resource="ok_after"))["reason"] == "ok_after"
+    finally:
+        pool.close()

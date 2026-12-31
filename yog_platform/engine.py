@@ -38,7 +38,7 @@ class EngineOverloadError(EngineError):
 
 
 class _PoolItem:
-    __slots__ = ("request", "result", "exc", "done", "cancelled", "backend", "lock")
+    __slots__ = ("request", "result", "exc", "done", "cancelled", "backend", "lock", "enqueued")
 
     def __init__(self, request, done: threading.Event, cancelled: bool):
         self.request = request
@@ -47,6 +47,7 @@ class _PoolItem:
         self.done = done
         self.cancelled = cancelled
         self.backend = None
+        self.enqueued = time.monotonic()
         # Guards (cancelled, backend) between the caller's timeout path and the worker.  The worker
         # publishes its backend before starting the check so a timeout can force-kill exactly that
         # in-flight backend without touching a replacement.
@@ -240,6 +241,7 @@ class PooledEngine:
         self._max_queue_depth = max_queue_depth
         self._eval_timeout_ms = eval_timeout_ms
         self._eval_timeout_s = eval_timeout_ms / 1000.0
+        self._last_eval = 0.0                # duration of the latest healthy evaluation
         self._queue: "queue.Queue[Optional[_PoolItem]]" = queue.Queue(maxsize=max_queue_depth)
         self._closed = False
         self._state_lock = threading.Lock()
@@ -295,6 +297,10 @@ class PooledEngine:
             except Exception:
                 pass
 
+    def _expire(self, backend, fired: threading.Event) -> None:
+        fired.set()
+        self._force_kill(backend)
+
     def check(self, request: dict) -> dict:
         item = _PoolItem(request=request, done=threading.Event(), cancelled=False)
         with self._state_lock:
@@ -319,11 +325,8 @@ class PooledEngine:
                     raise item.exc
                 return item.result
             item.cancelled = True
-            backend = item.backend
-        # Force-kill the backend that is running this request (if the worker already picked it
-        # up).  A check can block in an operation with no timeout, such as a write to a full
-        # pipe; killing the process unblocks it so the worker can retire and replace it.
-        self._force_kill(backend)
+        # Only this caller's budget ran out.  A healthy evaluation is left to finish; the worker's
+        # watchdog kills the backend only if the evaluation itself overruns.
         raise EngineTimeoutError(f"EVAL_TIMEOUT: evaluation exceeded {self._eval_timeout_ms} ms")
 
     def _worker(self, index: int) -> None:
@@ -337,6 +340,14 @@ class PooledEngine:
                     except Exception:
                         pass
                 return
+            # Shed a request that can no longer finish in time.  The 0.8 cap means a fresh request
+            # always runs, so one slow evaluation cannot make the pool refuse forever.
+            expected = min(self._last_eval, 0.8 * self._eval_timeout_s)
+            if time.monotonic() - item.enqueued + expected >= self._eval_timeout_s:
+                with item.lock:
+                    item.exc = EngineTimeoutError("EVAL_TIMEOUT: no time left after queue wait")
+                    item.done.set()
+                continue
             with item.lock:
                 if item.cancelled:                             # caller gave up before we started
                     continue                                   # backend untouched
@@ -344,6 +355,7 @@ class PooledEngine:
             result = None
             error = None
             cancelled = False
+            fired = threading.Event()
             try:
                 if backend is None:
                     # A previous replacement failed: retry the factory for the next item instead of
@@ -356,20 +368,27 @@ class PooledEngine:
                             item.backend = backend
                     if cancelled:
                         continue                               # keep the fresh backend for the next item
-                result = backend.check(item.request)
+                # The grace lets the caller's own deadline (and the backend's timeout) act first.
+                watchdog = threading.Timer(self._eval_timeout_s + 0.05, self._expire, args=(backend, fired))
+                watchdog.daemon = True
+                watchdog.start()
+                began = time.monotonic()
+                try:
+                    result = backend.check(item.request)
+                finally:
+                    watchdog.cancel()
+                    watchdog.join()
+                if not fired.is_set():
+                    self._last_eval = time.monotonic() - began
             except BaseException as exc:                       # EngineError and anything unforeseen
                 error = exc
             with item.lock:
-                if item.cancelled:
-                    cancelled = True
-                else:
+                if not item.cancelled:
                     item.result = result
                     item.exc = error
                     item.done.set()
-            if cancelled:
-                # The caller timed out while this backend ran.  The backend's pipes may hold a
-                # late reply that the next request could misattribute (strict FIFO per process),
-                # so retire the backend.  Only this thread touches it, so this is safe.
+            if fired.is_set():
+                # The watchdog killed this backend, so replace it.  Only this thread touches it.
                 if backend is not None:
                     try:
                         backend.close()

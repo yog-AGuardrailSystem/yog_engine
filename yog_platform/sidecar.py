@@ -173,7 +173,7 @@ class Sidecar:
         finally:
             self.manager.release(loaded)
 
-    def _audit_error(self, loaded, request: dict) -> None:
+    def _audit_error(self, loaded, request: dict, reason_code: str = "ENGINE_FAULT") -> None:
         if self.audit is None:
             return
         try:
@@ -183,7 +183,7 @@ class Sidecar:
                 "state_version": request.get("state", {}).get("version")
                     if isinstance(request.get("state"), dict) else None,
                 "decision": "DENY", "obligations": [], "cached": False,
-                "error": True, "shadow": self.shadow,
+                "error": True, "reason_code": reason_code, "shadow": self.shadow,
             })
         except OSError:
             self.metrics.inc("audit_failures")    # reply is already DENY; nothing ran
@@ -217,13 +217,16 @@ class Sidecar:
                 _validate_engine_result(result)
             except EngineError as exc:
                 self.metrics.inc("engine_errors")
+                code = "ENGINE_FAULT"
                 if isinstance(exc, EngineTimeoutError):
+                    code = "EVAL_TIMEOUT"
                     self.metrics.inc("eval_timeouts")
                 elif isinstance(exc, EngineOverloadError):
+                    code = "EVAL_OVERLOAD"
                     self.metrics.inc("eval_overloads")
                 status, reply = _deny(f"engine unavailable: {exc}", 503,
                                       policy_hash=loaded.policy_hash)
-                self._audit_error(loaded, request)             # RFC-U5: overload/timeout must be audited
+                self._audit_error(loaded, request, code)       # RFC-U5: overload/timeout must be audited
                 return self._finish_engine_error(loaded, request, status, reply, started)
             except Exception as exc:
                 self.metrics.inc("internal_errors")
@@ -333,11 +336,44 @@ class Sidecar:
         return self.metrics.render(extra)
 
 
+class BoundedHTTPServer(ThreadingHTTPServer):
+    """``ThreadingHTTPServer`` with a cap on live connections; excess connections are closed unanswered,
+    which every client of this service treats as DENY."""
+
+    daemon_threads = True
+
+    def __init__(self, address, handler, *, max_connections: int, on_reject):
+        if max_connections < 1:
+            raise ValueError("max_connections must be at least 1")
+        self._connections = threading.BoundedSemaphore(max_connections)
+        self._on_reject = on_reject
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        if not self._connections.acquire(blocking=False):
+            self._on_reject()
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._connections.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._connections.release()
+
+
 def make_server(
     sidecar: Sidecar,
     host: str = "127.0.0.1",
     port: int = 0,
     tls: Optional[TlsConfig] = None,
+    *,
+    max_connections: int = 256,
 ) -> ThreadingHTTPServer:
     ssl_context = tls.build_ssl_context() if tls is not None else None
 
@@ -346,6 +382,7 @@ def make_server(
         # Headers and body are written separately; without TCP_NODELAY a keep-alive reply waits
         # for the client's delayed ACK (~40 ms on Linux).  Found by the A3-2 service sweep.
         disable_nagle_algorithm = True
+        timeout = 30                  # an idle keep-alive connection must not hold a connection slot forever
 
         def setup(self):
             if ssl_context is not None and hasattr(self.request, "do_handshake"):
@@ -456,7 +493,8 @@ def make_server(
             else:
                 self._send(404, {"error": {"message": "not found"}})
 
-    server = ThreadingHTTPServer((host, port), Handler)
+    server = BoundedHTTPServer((host, port), Handler, max_connections=max_connections,
+                               on_reject=lambda: sidecar.metrics.inc("connections_rejected"))
     if ssl_context is not None:
         server.socket = ssl_context.wrap_socket(
             server.socket,

@@ -168,3 +168,6 @@ One JSON line per decision, hash-chained:
 ```
 
 Records contain hashes, not raw arguments, so the log does not hold secrets by default.
+
+`serve --max-connections` (default 256) caps live connections; excess ones are closed unanswered.
+Engine-failure audit records carry `reason_code`: `EVAL_TIMEOUT`, `EVAL_OVERLOAD` or `ENGINE_FAULT`.
