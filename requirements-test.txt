@@ -3,3 +3,5 @@ requests==2.34.2
 PyYAML==6.0.3
 rich==15.0.0
 httpx==0.28.1
+# TLS and mTLS certificate fixtures in tests/platform and tests/integration.
+cryptography==51.0.1
