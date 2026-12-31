@@ -1,6 +1,6 @@
 # YOG Canonical Evidence Index
 
-Last updated: 2026-12-28 (branch `feat/p0-7-evidence-index`, base `a13dc28`).
+Last updated: 2026-12-31 (branch `feat/ci-multios-sanitizer-u12`, based on `70ef07b`).
 
 This is the single canonical index separating **current verified evidence**,
 **historical/superseded reports**, **contradictions and resolutions** (from
@@ -74,7 +74,7 @@ Do **not** claim any of the following as verified until fresh evidence is linked
 
 | Item | Why unverified / current fact | Blocking / next step |
 | --- | --- | --- |
-| `verify.py full` on Linux, macOS, Windows | Only Windows `verify.py quick` is recorded on `47079be` and `fcae651`. | Run `python tools/gates/verify.py full` on all three OSes at one commit (P0-1). |
+| `verify.py full` on Linux, macOS, Windows | Only Windows `verify.py quick` is recorded on `47079be` and `fcae651`. A three-OS `full verification` workflow is now defined, but has not run on this branch. | Push the branch and wait for `full verification` Actions results. Each matrix job uploads its generated `evidence/verify-full-<sha>.json`. |
 | Real-engine platform tests on Windows CI | `.github/workflows/ci.yml` line 93 gates `Platform tests against the real engine` with `if: runner.os != 'Windows'`. | Tracked under P0-4. |
 | End-to-end skeleton (L7), multi-process fault/load/soak (L8–L9) | `tests/e2e/` does not exist on base `a13dc28`; soak is bounded single-node only (`2000` CI / `20000` nightly). | P0-10 (L7 skeleton) and U13 (24–72 h multi-replica soak/load/fault). |
 | Live AgentDojo / U14 (#62) | Local `yog_demo` primary run (`v1.2.2`, `deepseek-v4.1-flash:free`, 949 pairs/arm): guarded utility 831/949 (87.57%) vs unguarded 869/949 (91.57%); raw ASR 18/949 vs 17/949, all 35 hand-reviewed as refusals, so **reviewed ASR is 0/949 in both arms**. Does not demonstrate ASR mitigation and does not close U14/#62. | Needs a positive-control attack with non-zero unguarded reviewed ASR and frozen held-out comparison (Workstream F). |
@@ -83,4 +83,26 @@ Do **not** claim any of the following as verified until fresh evidence is linked
 | Independent external security review & pen test (U11 / G14) | Internal pre-review only; no external reviewer sign-off. | Commission external review after U6–U10. |
 | Published packages (PyPI, crates.io, npm, GHCR) | Release workflow exists; packages are unpublished. | U3 / U4 after 1.0 freeze criteria. |
 | `integrity.py` Windows parameterized-ID check | Reported 2 false-positive `test disappeared` violations on `test_claude_hook.py` (collected count unchanged: 1455 -> 1455). | Owner tooling issue (see [`docs/agent/EXECUTION_PLAN.md`](agent/EXECUTION_PLAN.md)). |
-| WASM CI as a required blocking check | Currently `continue-on-error: true` in `.github/workflows/ci.yml:261`. | Owner applies [`docs/agent/P0-9-wasm-recommendation.md`](agent/P0-9-wasm-recommendation.md). |
+| WASM CI as a required blocking check | This branch removes `continue-on-error` and the non-blocking job label. The workflow has not run on this change, and repository branch protection is not changed here. | Confirm the `WebAssembly build` run after push; repository administrator must add the renamed check to required status checks if needed. |
+| Python CI under `CI=true` with the real engine | This branch wires the job to download the Linux Release engine artifact and sets `YOGC`, `YOG_LIBRARY`, and `YOG_REQUIRE_ENGINE=1`; no Actions run has verified artifact transfer or test results yet. | Confirm the Python job after push. |
+| Nightly ASan/UBSan, TSan, and fuzz evidence | `.github/workflows/robustness.yml` now runs ASan/UBSan C tests, all discovered fuzz targets with bounded time, and a separate TSan build; logs, corpora, and crash artifacts upload with `always()`. No run on this branch exists yet. | Wait for the scheduled or manually dispatched `robustness` run; record run URLs and inspect artifacts before claiming a pass. |
+| Varun's U5/U6 implementation PRs | No open U5 or U6 PR was found in the repository search. The local `feat/u5-concurrent-evaluation` branch has implementation commits ahead of its remote branch, but there is no PR/acceptance package to review. No U6 implementation branch/PR is present. | BLOCKED until Varun's relevant PRs are opened and their implementation/core dependencies are available. Do not review or alter the local U5 branch as a substitute. |
+
+### Multi-OS full-gate results
+
+No row is marked passed until the corresponding workflow run and JSON artifact
+are available. The matrix workflow records commit SHA and platform in each JSON.
+
+| OS | Commit SHA | Test counts | Allowed skips | Unexpected skips | Failures | Workflow URL | Evidence artifact | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Linux | Pending Actions run | Pending | Pending | Pending | Pending | Pending | Pending | NOT VERIFIED |
+| macOS | Pending Actions run | Pending | Pending | Pending | Pending | Pending | Pending | NOT VERIFIED |
+| Windows | Pending Actions run | Pending | Pending | Pending | Pending | Pending | Pending | NOT VERIFIED |
+
+### Sanitizer and fuzz workflow results
+
+`.github/workflows/robustness.yml` is the nightly/manual workflow. It preserves
+per-target logs, mutated seed corpora, and libFuzzer crash reproducers as
+artifacts, including when the build or tests fail. ASan/UBSan and TSan run in
+separate builds. Results and workflow links are pending the first run on this
+branch; the configuration itself is not runtime evidence.

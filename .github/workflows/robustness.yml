@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       fuzz_seconds:
-        description: Seconds per fuzz target
+        description: Seconds per fuzz target (1 to 1200)
         required: false
         default: "600"
       soak_iterations:
@@ -35,31 +35,99 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build the fuzz targets
+      - name: Create sanitizer artifact directories
+        run: mkdir -p sanitizer-logs fuzz-artifacts fuzz-corpus
+
+      - name: Configure ASan and UBSan fuzz build
         run: |
+          set -o pipefail
           cmake -S yog -B yog/build-fuzz \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo -DYOG_FUZZ=ON -DYOG_SANITIZE=ON
-          cmake --build yog/build-fuzz --target fuzz_compile fuzz_builtin --parallel
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo -DYOG_FUZZ=ON -DYOG_SANITIZE=ON \
+            2>&1 | tee sanitizer-logs/asan-ubsan-configure.log
+
+      - name: Build and run ASan and UBSan tests
+        run: |
+          set -o pipefail
+          cmake --build yog/build-fuzz --parallel 2>&1 | tee sanitizer-logs/asan-ubsan-build.log
+          ctest --test-dir yog/build-fuzz --output-on-failure --no-tests=error \
+            2>&1 | tee sanitizer-logs/asan-ubsan-ctest.log
 
       - name: Run the campaign
         env:
           SECONDS_PER_TARGET: ${{ github.event.inputs.fuzz_seconds || '600' }}
+        shell: bash
         run: |
-          mkdir -p fuzz-artifacts fuzz-corpus
-          for target in fuzz_compile fuzz_builtin; do
-            ./yog/build-fuzz/$target fuzz-corpus yog/tests/fuzz/seeds/compile \
+          set -euo pipefail
+          if ! [[ "$SECONDS_PER_TARGET" =~ ^[0-9]+$ ]] || \
+             (( SECONDS_PER_TARGET < 1 || SECONDS_PER_TARGET > 1200 )); then
+            echo "fuzz_seconds must be an integer from 1 to 1200" >&2
+            exit 2
+          fi
+          mapfile -t targets < <(cmake --build yog/build-fuzz --target help \
+            | grep -oE 'fuzz_[[:alnum:]_]+' | sort -u)
+          test "${#targets[@]}" -gt 0
+          for target in "${targets[@]}"; do
+            mkdir -p "fuzz-corpus/$target"
+            seed_dir="yog/tests/fuzz/seeds/$target"
+            if [[ ! -d "$seed_dir" ]]; then
+              seed_dir=yog/tests/fuzz/seeds/compile
+            fi
+            "yog/build-fuzz/$target" "fuzz-corpus/$target" "$seed_dir" \
               -max_total_time="$SECONDS_PER_TARGET" -timeout=10 -rss_limit_mb=2048 \
-              -artifact_prefix="$PWD/fuzz-artifacts/${target}-"
+              -artifact_prefix="$PWD/fuzz-artifacts/${target}-" \
+              2>&1 | tee "sanitizer-logs/${target}.log"
           done
 
-      - name: Upload crash reproducers
-        if: failure()
+      - name: Upload sanitizer logs, corpora, and crash artifacts
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: nightly-fuzz-artifacts
-          path: fuzz-artifacts
-          if-no-files-found: ignore
+          name: nightly-asan-ubsan-fuzz-${{ github.sha }}
+          path: |
+            sanitizer-logs/
+            fuzz-artifacts/
+            fuzz-corpus/
+          if-no-files-found: warn
+
+  tsan:
+    name: ThreadSanitizer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create artifact directory
+        run: mkdir -p sanitizer-logs
+
+      - name: Configure separate TSan build
+        run: |
+          set -o pipefail
+          cmake -S yog -B yog/build-tsan \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_FLAGS="-fsanitize=thread -fno-omit-frame-pointer -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread" \
+            -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=thread" \
+            2>&1 | tee sanitizer-logs/tsan-configure.log
+
+      - name: Build and run TSan tests
+        run: |
+          set -o pipefail
+          cmake --build yog/build-tsan --parallel 2>&1 | tee sanitizer-logs/tsan-build.log
+          ctest --test-dir yog/build-tsan --output-on-failure --no-tests=error \
+            2>&1 | tee sanitizer-logs/tsan-ctest.log
+
+      - name: Upload TSan logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-tsan-${{ github.sha }}
+          path: sanitizer-logs/
+          if-no-files-found: warn
 
   soak:
     name: Soak (${{ github.event.inputs.soak_iterations || '20000' }} decisions)
