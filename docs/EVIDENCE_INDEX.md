@@ -108,7 +108,8 @@ separate Python log and JUnit report are `evidence/python-ci-b8b49ed.log` and
 This is a failed local run, not Actions evidence.
 On the current branch, `python tools/gates/integrity.py --base origin/main`
 exited 0 with 0 violations and 1,533 tests collected on each side. Its three
-`REVIEW` alerts identify the workflow files above for owner inspection.
+`REVIEW` alerts identify the workflow files above for owner inspection. The
+captured output is `evidence/integrity-6a54db0.log`.
 
 | OS | Commit SHA | Test counts | Allowed skips | Unexpected skips | Failures | Workflow URL | Evidence artifact | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
