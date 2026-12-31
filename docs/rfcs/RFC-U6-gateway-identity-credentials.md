@@ -51,3 +51,13 @@ AI agents connect to multiple MCP tool servers over `stdio` and Streamable HTTP.
 3. **Identity spoofing negative test:** Agent-supplied identity fields in tool arguments do not alter the evaluated `actor_id`.
 4. **No-leak check:** Downstream credentials configured for upstream MCP servers never appear in agent-visible responses or gateway logs.
 5. **Fail-closed:** Stopping or timing out the policy engine causes all `tools/call` requests to fail closed (`DENY`).
+
+## 6. Proposed decisions
+
+- Gateway runtime in Go (`mcp-gateway/`), using github.com/modelcontextprotocol/go-sdk v1.9.1.
+- Policy decisions and obligations stay in Python `yog_platform.gateway.Gateway`, served to the Go
+  process by a loopback-only, token-authenticated service (`python -m yog_platform authz`).
+- Tools are exposed as `server__tool`. Only tools are proxied.
+- Identity: host config for stdio; hashed static bearer tokens for HTTP until U7.
+- Credentials: env/file references only; never inherited, forwarded from the client, or logged.
+- Depends on U5 and its follow-up fix.
