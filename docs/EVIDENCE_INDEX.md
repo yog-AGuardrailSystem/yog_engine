@@ -92,6 +92,12 @@ Do **not** claim any of the following as verified until fresh evidence is linked
 
 No row is marked passed until the corresponding workflow run and JSON artifact
 are available. The matrix workflow records commit SHA and platform in each JSON.
+The local Linux attempt at `f045af49bfa725cf7333c856272a8a4bd483ffc6` ran
+`git clone -q --no-hardlinks /home/user3/yog_u12 /tmp/yog-u12-gate.BsHa8g/repo`
+then `python3 tools/gates/verify.py full --repo /tmp/yog-u12-gate.BsHa8g/repo`
+and exited 1: ABI check passed, while both CMake configure steps reported
+`MISSING TOOL`; no test counts were produced. Its failure record is the local, ignored artifact
+`evidence/verify-full-f045af49bfa725cf7333c856272a8a4bd483ffc6.json`.
 
 | OS | Commit SHA | Test counts | Allowed skips | Unexpected skips | Failures | Workflow URL | Evidence artifact | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
