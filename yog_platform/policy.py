@@ -30,6 +30,7 @@ class LoadedPolicy:
     policy_version: int
     loaded_at: float
     source_map: list
+    policy_text: str = ""          # the verified source, for tool-list filtering
     _lease_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False, compare=False)
     _leases: int = field(default=0, init=False, repr=False, compare=False)
     _retired: bool = field(default=False, init=False, repr=False, compare=False)
@@ -120,7 +121,7 @@ class PolicyManager:
             raise
         loaded = LoadedPolicy(engine=engine, policy_hash=verified.policy_hash,
                               policy_version=verified.policy_version, loaded_at=self._clock(),
-                              source_map=verified.source_map)
+                              source_map=verified.source_map, policy_text=verified.policy_text)
         with self._lock:
             old, self._current = self._current, loaded
         self.last_error = None
