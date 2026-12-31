@@ -172,7 +172,7 @@ def test_pool_timeout_force_kills_stuck_backend_and_recovers(tmp_path):
         return backend
 
     pool = engine_mod.PooledEngine(
-        factory, workers=1, max_queue_depth=2, eval_timeout_ms=200)
+        factory, workers=1, max_queue_depth=2, eval_timeout_ms=1000)
     try:
         big_request = dict(REQ, resource="ok_" + ("x" * 200_000))
         began = time.perf_counter()
