@@ -103,11 +103,16 @@ Docker daemon. The Python run had five gate-allowed skips and one unavailable
 ffmpeg skip. The full-gate failure record is the local, ignored artifact
 `evidence/verify-full-6a54db04b82e21dcbc039fa0932d62fde9f1b9cc.json`; the
 separate Python log and JUnit report are `evidence/python-ci-b8b49ed.log` and
-`evidence/python-ci-b8b49ed.xml`. This is a failed local run, not Actions evidence.
+`evidence/python-ci-b8b49ed.xml`. The full console log is
+`evidence/full-gate-local-6a54db04b82e21dcbc039fa0932d62fde9f1b9cc.log`.
+This is a failed local run, not Actions evidence.
+On the current branch, `python tools/gates/integrity.py --base origin/main`
+exited 0 with 0 violations and 1,533 tests collected on each side. Its three
+`REVIEW` alerts identify the workflow files above for owner inspection.
 
 | OS | Commit SHA | Test counts | Allowed skips | Unexpected skips | Failures | Workflow URL | Evidence artifact | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Linux (local) | `6a54db0` | C 11/11; 5/5 oracles; bindings 15/15; integration 11 passed / 1 skipped; separate Python CI run 1,797 passed | 5 in separate Python run | ffmpeg unavailable; Docker daemon unavailable | Gate Python step had no JUnit; Cargo/Clang missing; Docker socket denied | None (local) | `evidence/verify-full-6a54db04b82e21dcbc039fa0932d62fde9f1b9cc.json` | FAILED; Actions NOT VERIFIED |
+| Linux (local) | `6a54db0` | C 11/11; 5/5 oracles; bindings 15/15; integration 11 passed / 1 skipped; separate Python CI run 1,797 passed | 5 in separate Python run | ffmpeg unavailable; Docker daemon unavailable | Gate Python step had no JUnit; Cargo/Clang missing; Docker socket denied | None (local) | `evidence/verify-full-6a54db04b82e21dcbc039fa0932d62fde9f1b9cc.json`; console log above | FAILED; Actions NOT VERIFIED |
 | macOS | Pending Actions run | Pending | Pending | Pending | Pending | Pending | Pending | NOT VERIFIED |
 | Windows | Pending Actions run | Pending | Pending | Pending | Pending | Pending | Pending | NOT VERIFIED |
 
