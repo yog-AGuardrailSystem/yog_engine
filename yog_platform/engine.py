@@ -58,6 +58,9 @@ class YogcEngine:
         # `yogc_path` is the executable, or a command prefix such as [python, script] (used in tests).
         self._yogc = list(yogc_path) if isinstance(yogc_path, (list, tuple)) else [yogc_path]
         self._policy = policy_path
+        # `timeout` bounds waiting for the reply.  A request larger than the pipe buffer against
+        # a non-reading child can still block in stdin.write(); PooledEngine bounds that case with
+        # its total deadline plus kill_now(), or a direct caller can call kill_now() from a thread.
         self._timeout = timeout
         self._lock = threading.Lock()             # serializes checks and close
         self._proc_lock = threading.Lock()        # guards _proc/_closed for lock-free kill_now
@@ -242,23 +245,29 @@ class PooledEngine:
         self._state_lock = threading.Lock()
         self._close_lock = threading.Lock()
         self._backends: list = []
+        self._threads: list = []
         try:
             for _ in range(workers):                         # fail construction if a backend cannot start
                 self._backends.append(self._new_backend())
+            for index in range(workers):
+                thread = threading.Thread(target=self._worker, args=(index,),
+                                          name=f"yog-engine-{index}", daemon=True)
+                thread.start()
+                self._threads.append(thread)
         except BaseException:
-            for backend in self._backends:
+            # Stop already-started workers via sentinels (each closes its own backend), then close
+            # backends whose worker never started, and release the snapshot callback.
+            try:
+                self.close()
+            except Exception:
+                pass
+            for backend in self._backends[len(self._threads):]:
                 try:
                     backend.close()
                 except Exception:
                     pass
             self._run_on_close()
             raise
-        self._threads = []
-        for index in range(workers):
-            thread = threading.Thread(target=self._worker, args=(index,), name=f"yog-engine-{index}",
-                                      daemon=True)
-            self._threads.append(thread)
-            thread.start()
 
     def _new_backend(self):
         return self._factory()

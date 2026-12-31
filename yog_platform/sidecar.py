@@ -46,6 +46,28 @@ def _deny(message: str, status: int = 500, **extra) -> tuple[int, dict]:
     return status, body
 
 
+_VALID_DECISIONS = frozenset(("ALLOW", "DENY", "REQUIRE_APPROVAL"))
+
+
+def _validate_engine_result(result) -> None:
+    """Reject malformed backend results instead of passing them through to clients."""
+    if not isinstance(result, dict):
+        raise TypeError(f"engine returned {type(result).__name__}, expected dict")
+    if "error" in result:
+        return
+    decision = result.get("decision")
+    if not isinstance(decision, str) or decision not in _VALID_DECISIONS:
+        raise ValueError("engine returned an invalid decision")
+    obligations = result.get("obligations")
+    if not isinstance(obligations, list):
+        raise ValueError("engine returned malformed obligations")
+    for obligation in obligations:
+        if (not isinstance(obligation, dict)
+                or not isinstance(obligation.get("name"), str)
+                or not isinstance(obligation.get("args"), list)):
+            raise ValueError("engine returned a malformed obligation")
+
+
 class Metrics:
     def __init__(self):
         self._lock = threading.Lock()
@@ -192,8 +214,7 @@ class Sidecar:
         else:
             try:
                 result = loaded.engine.check(request)
-                if not isinstance(result, dict):
-                    raise TypeError(f"engine returned {type(result).__name__}, expected dict")
+                _validate_engine_result(result)
             except EngineError as exc:
                 self.metrics.inc("engine_errors")
                 if isinstance(exc, EngineTimeoutError):
