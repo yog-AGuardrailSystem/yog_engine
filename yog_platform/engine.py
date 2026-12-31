@@ -59,7 +59,8 @@ class YogcEngine:
         self._yogc = list(yogc_path) if isinstance(yogc_path, (list, tuple)) else [yogc_path]
         self._policy = policy_path
         self._timeout = timeout
-        self._lock = threading.Lock()
+        self._lock = threading.Lock()             # serializes checks and close
+        self._proc_lock = threading.Lock()        # guards _proc/_closed for lock-free kill_now
         self._proc: Optional[subprocess.Popen] = None
         self._lines: "queue.Queue[Optional[str]]" = queue.Queue()
         self._closed = False
@@ -70,21 +71,40 @@ class YogcEngine:
 
     # -- process management ---------------------------------------------------
     def _start(self) -> None:
-        self._lines = queue.Queue()
+        with self._proc_lock:
+            if self._closed:
+                raise EngineError("the engine is closed")
+        lines: "queue.Queue[Optional[str]]" = queue.Queue()
         proc = subprocess.Popen([*self._yogc, "batch-json", self._policy], stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                 encoding="utf-8", bufsize=1)
-        self._proc = proc
+        with self._proc_lock:
+            if self._closed:
+                # kill_now() raced the spawn: retire the child instead of publishing it.
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+                for stream in (proc.stdin, proc.stdout):
+                    try:
+                        if stream:
+                            stream.close()
+                    except OSError:
+                        pass
+                raise EngineError("the engine is closed")
+            self._lines = lines
+            self._proc = proc
 
         def pump(stream, sink):
             for line in stream:
                 sink.put(line)
             sink.put(None)                          # end of stream: the process exited
 
-        threading.Thread(target=pump, args=(proc.stdout, self._lines), daemon=True).start()
+        threading.Thread(target=pump, args=(proc.stdout, lines), daemon=True).start()
 
     def _kill(self) -> None:
-        proc, self._proc = self._proc, None
+        with self._proc_lock:
+            proc, self._proc = self._proc, None
         if proc is not None:
             try:
                 proc.kill()
@@ -105,16 +125,29 @@ class YogcEngine:
         with self._lock:
             if self._closed:
                 raise EngineError("the engine is closed")
-            if self._proc is None or self._proc.poll() is not None:
+            with self._proc_lock:
+                proc = self._proc
+                needs_restart = proc is None or proc.poll() is not None
+            if needs_restart:
                 self._kill()
                 self._start()                                  # recover from a crash on the next call
+            with self._proc_lock:
+                proc = self._proc
+                lines = self._lines
+                closed = self._closed
+            if closed or proc is None:
+                raise EngineError("the engine is closed")
             try:
-                assert self._proc is not None and self._proc.stdin is not None
-                self._proc.stdin.write(line + "\n")
-                self._proc.stdin.flush()
-                reply = self._lines.get(timeout=self._timeout)
-            except (OSError, ValueError, queue.Empty) as exc:
-                self._kill()                                   # a hung or broken process is never reused
+                assert proc.stdin is not None
+                proc.stdin.write(line + "\n")
+                proc.stdin.flush()
+                reply = lines.get(timeout=self._timeout)
+            except queue.Empty as exc:
+                self._kill()                                   # a hung process is never reused
+                raise EngineTimeoutError(
+                    f"EVAL_TIMEOUT: the engine did not answer: {type(exc).__name__}") from exc
+            except (OSError, ValueError) as exc:
+                self._kill()                                   # a broken process is never reused
                 raise EngineError(f"the engine did not answer: {type(exc).__name__}") from exc
             if reply is None:
                 self._kill()
@@ -129,7 +162,8 @@ class YogcEngine:
 
     def close(self) -> None:
         with self._lock:
-            self._closed = True
+            with self._proc_lock:
+                self._closed = True
             self._kill()
 
     def kill_now(self) -> None:
@@ -139,8 +173,9 @@ class YogcEngine:
         check blocked on a full pipe (a write has no timeout).  Marking the backend closed ensures a
         concurrent ``check`` cannot restart a fresh process for the abandoned request.
         """
-        self._closed = True
-        proc = self._proc
+        with self._proc_lock:
+            self._closed = True
+            proc = self._proc
         if proc is not None:
             try:
                 proc.kill()
@@ -187,7 +222,8 @@ class PooledEngine:
     leak).  Closing waits for in-flight evaluations, which PolicyManager's swap relies on.
     """
 
-    def __init__(self, backend_factory, *, workers: int, max_queue_depth: int, eval_timeout_ms: int):
+    def __init__(self, backend_factory, *, workers: int, max_queue_depth: int, eval_timeout_ms: int,
+                 on_close=None):
         if workers < 1:
             raise ValueError("workers must be >= 1")
         if max_queue_depth < 1:
@@ -195,6 +231,9 @@ class PooledEngine:
         if eval_timeout_ms <= 0:
             raise ValueError("eval_timeout_ms must be > 0")
         self._factory = backend_factory
+        self._on_close = on_close
+        self._cleanup_lock = threading.Lock()
+        self._cleaned_up = False
         self._max_queue_depth = max_queue_depth
         self._eval_timeout_ms = eval_timeout_ms
         self._eval_timeout_s = eval_timeout_ms / 1000.0
@@ -212,6 +251,7 @@ class PooledEngine:
                     backend.close()
                 except Exception:
                     pass
+            self._run_on_close()
             raise
         self._threads = []
         for index in range(workers):
@@ -222,6 +262,18 @@ class PooledEngine:
 
     def _new_backend(self):
         return self._factory()
+
+    def _run_on_close(self) -> None:
+        with self._cleanup_lock:
+            if self._cleaned_up:
+                return
+            self._cleaned_up = True
+            callback = self._on_close
+        if callback is not None:
+            try:
+                callback()
+            except Exception:
+                pass
 
     @staticmethod
     def _force_kill(backend) -> None:
@@ -244,18 +296,26 @@ class PooledEngine:
             except queue.Full:
                 raise EngineOverloadError(
                     f"EVAL_OVERLOAD: queue is full (max_queue_depth={self._max_queue_depth})") from None
-        if not item.done.wait(timeout=self._eval_timeout_s):
-            with item.lock:
-                item.cancelled = True
-                backend = item.backend
-            # Force-kill the backend that is running this request (if the worker already picked it
-            # up).  A check can block in an operation with no timeout, such as a write to a full
-            # pipe; killing the process unblocks it so the worker can retire and replace it.
-            self._force_kill(backend)
-            raise EngineTimeoutError(f"EVAL_TIMEOUT: evaluation exceeded {self._eval_timeout_ms} ms")
-        if item.exc is not None:
-            raise item.exc
-        return item.result
+        if item.done.wait(timeout=self._eval_timeout_s):
+            if item.exc is not None:
+                raise item.exc
+            return item.result
+        # Completion and cancellation meet under item.lock: if the worker already published its
+        # result, use it; otherwise mark the item cancelled and kill exactly the backend that owns
+        # it.  The worker re-checks the same cancellation flag before publishing completion, so a
+        # backend killed here is always retired and replaced by the worker.
+        with item.lock:
+            if item.done.is_set():
+                if item.exc is not None:
+                    raise item.exc
+                return item.result
+            item.cancelled = True
+            backend = item.backend
+        # Force-kill the backend that is running this request (if the worker already picked it
+        # up).  A check can block in an operation with no timeout, such as a write to a full
+        # pipe; killing the process unblocks it so the worker can retire and replace it.
+        self._force_kill(backend)
+        raise EngineTimeoutError(f"EVAL_TIMEOUT: evaluation exceeded {self._eval_timeout_ms} ms")
 
     def _worker(self, index: int) -> None:
         backend = self._backends[index]
@@ -272,6 +332,9 @@ class PooledEngine:
                 if item.cancelled:                             # caller gave up before we started
                     continue                                   # backend untouched
                 item.backend = backend
+            result = None
+            error = None
+            cancelled = False
             try:
                 if backend is None:
                     # A previous replacement failed: retry the factory for the next item instead of
@@ -279,13 +342,21 @@ class PooledEngine:
                     backend = self._backends[index] = self._new_backend()
                     with item.lock:
                         if item.cancelled:
-                            continue                           # keep the fresh backend for the next item
-                        item.backend = backend
-                item.result = backend.check(item.request)
+                            cancelled = True
+                        else:
+                            item.backend = backend
+                    if cancelled:
+                        continue                               # keep the fresh backend for the next item
+                result = backend.check(item.request)
             except BaseException as exc:                       # EngineError and anything unforeseen
-                item.exc = exc
+                error = exc
             with item.lock:
-                cancelled = item.cancelled
+                if item.cancelled:
+                    cancelled = True
+                else:
+                    item.result = result
+                    item.exc = error
+                    item.done.set()
             if cancelled:
                 # The caller timed out while this backend ran.  The backend's pipes may hold a
                 # late reply that the next request could misattribute (strict FIFO per process),
@@ -299,65 +370,69 @@ class PooledEngine:
                     backend = self._backends[index] = self._new_backend()
                 except Exception:
                     backend = self._backends[index] = None
-            item.done.set()
+                item.done.set()
 
     def close(self) -> None:
         with self._close_lock:
-            with self._state_lock:
-                if self._closed:
-                    return
-                self._closed = True
-                pending = []
-                while True:
-                    try:
-                        queued = self._queue.get_nowait()
-                    except queue.Empty:
-                        break
-                    if queued is not None:
-                        pending.append(queued)
-            for item in pending:
-                if not item.done.is_set():
-                    item.exc = EngineError("the engine is closed")
-                    item.done.set()
+            try:
+                with self._state_lock:
+                    if self._closed:
+                        return
+                    self._closed = True
+                    pending = []
+                    while True:
+                        try:
+                            queued = self._queue.get_nowait()
+                        except queue.Empty:
+                            break
+                        if queued is not None:
+                            pending.append(queued)
+                for item in pending:
+                    with item.lock:
+                        if not item.cancelled and not item.done.is_set():
+                            item.exc = EngineError("the engine is closed")
+                            item.done.set()
 
-            grace = self._eval_timeout_s + 5.0
-            send_deadline = time.monotonic() + grace
-            sent = 0
-            while sent < len(self._threads):
-                remaining = send_deadline - time.monotonic()
-                if remaining <= 0:
-                    break
-                try:
-                    self._queue.put(None, timeout=min(0.1, remaining))
-                    sent += 1
-                except queue.Full:
-                    continue
-            drain_deadline = time.monotonic() + grace
-            for thread in self._threads:
-                remaining = drain_deadline - time.monotonic()
-                if remaining > 0:
-                    thread.join(timeout=remaining)
-            if any(thread.is_alive() for thread in self._threads):
-                # Any worker still stuck is inside a backend call that ignored its own timeout
-                # (e.g. a blocked stdin write, which has no timeout).  Force-unblock it: killing the
-                # subprocess makes the blocked write/read fail.  LibraryEngine has no kill_now: a
-                # stuck ctypes call is bounded by the engine's own max_millis budget.
-                for backend in self._backends:
-                    self._force_kill(backend)
-                resend_deadline = time.monotonic() + 10.0
-                while any(thread.is_alive() for thread in self._threads) and time.monotonic() < resend_deadline:
+                grace = self._eval_timeout_s + 5.0
+                send_deadline = time.monotonic() + grace
+                sent = 0
+                while sent < len(self._threads):
+                    remaining = send_deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
                     try:
-                        self._queue.put(None, timeout=0.1)
+                        self._queue.put(None, timeout=min(0.1, remaining))
+                        sent += 1
                     except queue.Full:
-                        pass
-                    for thread in self._threads:
-                        if thread.is_alive():
-                            thread.join(timeout=0.01)
-                final_deadline = time.monotonic() + 10.0
+                        continue
+                drain_deadline = time.monotonic() + grace
                 for thread in self._threads:
-                    remaining = final_deadline - time.monotonic()
+                    remaining = drain_deadline - time.monotonic()
                     if remaining > 0:
                         thread.join(timeout=remaining)
+                if any(thread.is_alive() for thread in self._threads):
+                    # Any worker still stuck is inside a backend call that ignored its own timeout
+                    # (e.g. a blocked stdin write, which has no timeout).  Force-unblock it: killing the
+                    # subprocess makes the blocked write/read fail.  LibraryEngine has no kill_now: a
+                    # stuck ctypes call is bounded by the engine's own max_millis budget.
+                    for backend in self._backends:
+                        self._force_kill(backend)
+                    resend_deadline = time.monotonic() + 10.0
+                    while any(thread.is_alive() for thread in self._threads) and time.monotonic() < resend_deadline:
+                        try:
+                            self._queue.put(None, timeout=0.1)
+                        except queue.Full:
+                            pass
+                        for thread in self._threads:
+                            if thread.is_alive():
+                                thread.join(timeout=0.01)
+                    final_deadline = time.monotonic() + 10.0
+                    for thread in self._threads:
+                        remaining = final_deadline - time.monotonic()
+                        if remaining > 0:
+                            thread.join(timeout=remaining)
+            finally:
+                self._run_on_close()
 
 
 def make_engine(policy_text: str, work_dir: str, *, yogc_path: Optional[str] = None, prefer: str = "yogc",
@@ -376,6 +451,7 @@ def make_engine(policy_text: str, work_dir: str, *, yogc_path: Optional[str] = N
         eval_timeout_ms = max(1, int(round(timeout * 1000)))
     if eval_timeout_ms <= 0:
         raise ValueError("eval_timeout_ms must be > 0")
+    cleanup = None
     if prefer == "library":
         factory = lambda: LibraryEngine(policy_text, eval_timeout_ms=eval_timeout_ms)
     else:
@@ -394,7 +470,19 @@ def make_engine(policy_text: str, work_dir: str, *, yogc_path: Optional[str] = N
             except OSError:
                 pass
             raise
+
+        def cleanup(snapshot_path=path) -> None:
+            try:
+                os.unlink(snapshot_path)
+            except OSError:
+                pass
+
         factory = lambda: YogcEngine(yogc_path, path, timeout=eval_timeout_ms / 1000.0)
     # Always return a PooledEngine so workers=1 keeps the same deadline/backpressure/close contract.
-    return PooledEngine(factory, workers=workers, max_queue_depth=max_queue_depth,
-                        eval_timeout_ms=eval_timeout_ms)
+    try:
+        return PooledEngine(factory, workers=workers, max_queue_depth=max_queue_depth,
+                            eval_timeout_ms=eval_timeout_ms, on_close=cleanup)
+    except BaseException:
+        if cleanup is not None:
+            cleanup()
+        raise

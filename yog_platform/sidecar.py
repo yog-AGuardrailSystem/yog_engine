@@ -192,6 +192,8 @@ class Sidecar:
         else:
             try:
                 result = loaded.engine.check(request)
+                if not isinstance(result, dict):
+                    raise TypeError(f"engine returned {type(result).__name__}, expected dict")
             except EngineError as exc:
                 self.metrics.inc("engine_errors")
                 if isinstance(exc, EngineTimeoutError):

@@ -38,6 +38,25 @@ def _manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))
 
 
+def _is_sanitized_build(root: Path) -> bool:
+    sanitized = ("debug", "asan", "ubsan", "tsan", "fuzz")
+    if any(tag in root.name.lower() for tag in sanitized):
+        return True
+    cache = root / "CMakeCache.txt"
+    if not cache.is_file():
+        return False
+    try:
+        text = cache.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    for line in text.splitlines():
+        if line.startswith("YOG_SANITIZE:"):
+            _, _, value = line.partition("=")
+            if value.strip().upper() not in ("", "OFF", "0", "FALSE", "NO"):
+                return True
+    return False
+
+
 def _shared_library() -> str | None:
     names = ["yog.dll", "libyog.dylib", "libyog.so"]
     preferred = os.environ.get("YOG_LIBRARY")
@@ -46,10 +65,10 @@ def _shared_library() -> str | None:
     # Prefer unsanitized release builds: loading an ASan-instrumented library into the unsanitized
     # Python test process makes the ASan runtime exit before pytest can report a result.
     roots = [ROOT / "yog" / "build-release", ROOT / "yog" / "build"]
-    sanitized = ("debug", "asan", "ubsan", "tsan", "fuzz")
-    roots += sorted(p for p in ROOT.glob("yog/build*")
-                    if p not in roots and not any(tag in p.name.lower() for tag in sanitized))
+    roots += sorted(p for p in ROOT.glob("yog/build*") if p not in roots)
     for root in roots:
+        if _is_sanitized_build(root):
+            continue
         for name in names:
             for candidate in sorted(root.rglob(name)):
                 if candidate.is_file():
