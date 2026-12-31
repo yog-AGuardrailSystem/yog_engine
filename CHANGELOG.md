@@ -2,6 +2,19 @@
 
 All notable changes to YOG are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **U6 MCP gateway**: Go gateway (`mcp-gateway/`) for stdio and Streamable HTTP MCP, with multi-server tool
+  aggregation, `server__tool` names, identity from host config or hashed static bearer tokens, env/file
+  credentials, argument validation, secret redaction and bounded resources.
+- **Authorization service**: loopback-only, bearer-token-authenticated `python -m yog_platform authz` exposing
+  `Gateway` decisions, post-call obligations and per-actor tool-list filtering to the MCP gateway.
+
+### Fixed
+- **U5 follow-up**: overload no longer retires healthy engine backends or runs stale queued requests; the
+  sidecar caps live connections, and engine-failure audit records carry `reason_code`.
+
 ## [1.0.0] - 2026-12-07
 
 First stable release. Freezes the C ABI declared in `yog.h` and moves the C library, Python wheel, Rust crate, WASM package and VS Code extension to a single version, 1.0.0. It includes everything from the 0.2.0a1 pre-release below.
