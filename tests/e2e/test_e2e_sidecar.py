@@ -97,6 +97,7 @@ def sidecar_env(tmp_path: Path):
             "--audit", str(audit_path),
             "--host", "127.0.0.1",
             "--port", str(port),
+                "--allow-insecure-localhost",
         ],
         cwd=str(ROOT),
         stdout=subprocess.PIPE,
