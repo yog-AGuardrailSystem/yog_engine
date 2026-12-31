@@ -384,6 +384,54 @@ def test_malformed_engine_result_is_audited_and_denied(tmp_path):
         manager.close()
 
 
+@pytest.mark.parametrize("result", [
+    {"foo": "bar"},
+    {"decision": "allow", "obligations": []},
+    {"decision": "PERMIT", "obligations": []},
+    {"decision": None, "obligations": []},
+    {"decision": "ALLOW"},
+    {"decision": "ALLOW", "obligations": "not-a-list"},
+    {"decision": "ALLOW", "obligations": [{"name": "audit"}]},
+    {"decision": "ALLOW", "obligations": [{"name": 1, "args": []}]},
+    {"decision": "ALLOW", "obligations": [{"name": "audit", "args": "not-a-list"}]},
+])
+def test_malformed_dict_engine_result_is_audited_and_denied(tmp_path, result):
+    class _BadDictEngine:
+        def __init__(self, text):
+            self.closed = False
+
+        def check(self, request):
+            return result
+
+        def close(self):
+            self.closed = True
+
+    manager = policy.PolicyManager(_BadDictEngine, KEYS)
+    manager.load_bundle(doc(1))
+    log = audit_mod.AuditLog(str(tmp_path / "audit.log"))
+    decision_log = DecisionLog(str(tmp_path / "decisions.log"))
+    car = sidecar.Sidecar(manager, audit=log, cache=cache.DecisionCache(),
+                          decision_log=decision_log)
+    try:
+        status, body = post(car, dict(REQ, request_id="req-bad-dict"))
+        assert status == 500 and body["decision"] == "DENY"
+        assert body["request_id"] == "req-bad-dict"
+        assert body["policy_hash"] == manager.current.policy_hash
+        assert body["cached"] is False
+        lines = Path(log.path).read_text().splitlines()
+        assert len(lines) == 1
+        record = json.loads(lines[0])
+        assert record["decision"] == "DENY" and record["error"] is True and record["cached"] is False
+        logged = [json.loads(line) for line in Path(decision_log._path).read_text().splitlines()]
+        assert len(logged) == 1 and logged[0]["result"]["decision"] == "DENY"
+        metrics = car.metrics_text()
+        assert "yog_internal_errors_total 1" in metrics
+        assert "yog_decisions_deny_total 1" in metrics
+        assert len(car.cache._items) == 0
+    finally:
+        manager.close()
+
+
 def test_engine_timeout_is_audited_and_denied(tmp_path):
     from yog_platform.engine import PooledEngine
 

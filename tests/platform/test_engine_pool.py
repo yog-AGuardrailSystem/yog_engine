@@ -523,6 +523,49 @@ def test_pool_concurrent_close_waits_for_the_first_drain():
         pool.close()
 
 
+def test_pool_constructor_cleans_up_when_thread_start_fails(monkeypatch):
+    import types
+    created, closed, cleanup = [], [], []
+
+    class _Backend:
+        def check(self, request):
+            return {"decision": "ALLOW", "reason": "ok", "matched_line": 1,
+                    "policy_version": 1, "obligations": []}
+
+        def close(self):
+            closed.append(self)
+
+    def factory():
+        backend = _Backend()
+        created.append(backend)
+        return backend
+
+    real_threading = engine_mod.threading
+    calls = {"n": 0}
+
+    class _FailingThread(real_threading.Thread):
+        def start(self):
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise RuntimeError("can't start new thread")
+            return super().start()
+
+    monkeypatch.setattr(engine_mod, "threading", types.SimpleNamespace(
+        Thread=_FailingThread, Event=real_threading.Event, Lock=real_threading.Lock))
+    with pytest.raises(RuntimeError, match="new thread"):
+        engine_mod.PooledEngine(
+            factory, workers=3, max_queue_depth=1, eval_timeout_ms=100,
+            on_close=lambda: cleanup.append(1))
+    deadline = time.monotonic() + 2.0
+    while (any(t.name.startswith("yog-engine-") and t.is_alive() for t in threading.enumerate())
+           and time.monotonic() < deadline):
+        time.sleep(0.01)
+    assert not any(t.name.startswith("yog-engine-") and t.is_alive() for t in threading.enumerate())
+    assert len(created) == 3
+    assert len(closed) == 3
+    assert cleanup == [1]
+
+
 @pytest.mark.parametrize("kwargs", [
     {"workers": 0, "max_queue_depth": 1, "eval_timeout_ms": 1000},
     {"workers": 1, "max_queue_depth": 0, "eval_timeout_ms": 1000},
