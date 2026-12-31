@@ -131,6 +131,19 @@ of the manifest's canonical JSON. Verification fails closed on: unknown format, 
 Any internal error returns HTTP 500 with a body the client must treat as DENY. Request bodies are limited
 to 1 MiB.
 
+`python -m yog_platform serve` configures concurrent evaluation with `--engine-workers N` (default
+`min(4, CPU count)`), `--max-queue-depth N` (default 64) and `--eval-timeout-ms N` (default 5000). Each
+worker owns an isolated engine backend. When the bounded queue is full, the sidecar returns HTTP 503 with
+`decision: DENY` and a reason containing `EVAL_OVERLOAD`; when an evaluation exceeds its deadline, it
+returns HTTP 503 with `decision: DENY` and a reason containing `EVAL_TIMEOUT`. Both are audited with an
+`error: true` record, echoed `request_id`, decision-log entry and `yog_decisions_deny_total`, and increment
+`yog_engine_errors_total` plus `yog_eval_overloads_total` or `yog_eval_timeouts_total` respectively.
+Unexpected backend errors are audited as `DENY` too. `--engine library` applies the same evaluation budget
+through the native engine limits. Policy reloads are serialized, and each snapshot is written to a unique
+immutable policy file so crash/timeout recovery can never pick up a newer snapshot. The active snapshot is
+leased per check; reload swaps atomically and drains in-flight evaluations on the retired engine before
+closing it.
+
 ## 7. Approval token , implemented (`yog_platform/approvals.py`)
 
 When the decision is `REQUIRE_APPROVAL` the gateway creates an approval request bound to the exact call:

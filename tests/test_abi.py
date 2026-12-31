@@ -14,6 +14,7 @@ from __future__ import annotations
 import ctypes
 import importlib.util
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -37,10 +38,37 @@ def _manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))
 
 
+def _is_sanitized_build(root: Path) -> bool:
+    sanitized = ("debug", "asan", "ubsan", "tsan", "fuzz")
+    if any(tag in root.name.lower() for tag in sanitized):
+        return True
+    cache = root / "CMakeCache.txt"
+    if not cache.is_file():
+        return False
+    try:
+        text = cache.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    for line in text.splitlines():
+        if line.startswith("YOG_SANITIZE:"):
+            _, _, value = line.partition("=")
+            if value.strip().upper() not in ("", "OFF", "0", "FALSE", "NO"):
+                return True
+    return False
+
+
 def _shared_library() -> str | None:
     names = ["yog.dll", "libyog.dylib", "libyog.so"]
-    roots = [ROOT / "yog"] + sorted(ROOT.glob("yog/build*"))
+    preferred = os.environ.get("YOG_LIBRARY")
+    if preferred and Path(preferred).is_file():
+        return preferred
+    # Prefer unsanitized release builds: loading an ASan-instrumented library into the unsanitized
+    # Python test process makes the ASan runtime exit before pytest can report a result.
+    roots = [ROOT / "yog" / "build-release", ROOT / "yog" / "build"]
+    roots += sorted(p for p in ROOT.glob("yog/build*") if p not in roots)
     for root in roots:
+        if _is_sanitized_build(root):
+            continue
         for name in names:
             for candidate in sorted(root.rglob(name)):
                 if candidate.is_file():
@@ -87,6 +115,34 @@ def test_shared_library_exports_every_frozen_function():
     library = ctypes.CDLL(_shared_library())
     missing = [name for name in _manifest()["functions"] if not hasattr(library, name)]
     assert not missing, f"shared library does not export: {missing}"
+
+
+def test_shared_library_fallback_skips_sanitized_builds(tmp_path, monkeypatch):
+    import sys
+    monkeypatch.delenv("YOG_LIBRARY", raising=False)
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    (tmp_path / "yog" / "build-debug").mkdir(parents=True)
+    (tmp_path / "yog" / "build-debug" / "libyog.so").write_bytes(b"sanitized")
+    assert _shared_library() is None
+    (tmp_path / "yog" / "build-custom").mkdir()
+    (tmp_path / "yog" / "build-custom" / "libyog.so").write_bytes(b"plain")
+    assert _shared_library() == str(tmp_path / "yog" / "build-custom" / "libyog.so")
+
+
+@pytest.mark.parametrize("sanitize", ["ON", "thread"])
+def test_shared_library_fallback_skips_sanitized_plain_build(tmp_path, monkeypatch, sanitize):
+    import sys
+    monkeypatch.delenv("YOG_LIBRARY", raising=False)
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    build = tmp_path / "yog" / "build"
+    build.mkdir(parents=True)
+    (build / "CMakeCache.txt").write_text(f"YOG_SANITIZE:BOOL={sanitize}\n", encoding="utf-8")
+    (build / "libyog.so").write_bytes(b"sanitized")
+    assert _shared_library() is None
+    release = tmp_path / "yog" / "build-release"
+    release.mkdir()
+    (release / "libyog.so").write_bytes(b"release")
+    assert _shared_library() == str(release / "libyog.so")
 
 
 def test_check_mode_exits_zero_on_a_matching_tree():

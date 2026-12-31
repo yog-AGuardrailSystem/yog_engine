@@ -27,7 +27,7 @@ def _engine_factory(yogc: Optional[str]):
         from .engine import make_engine
         import tempfile
         work = tempfile.mkdtemp(prefix="yog-tool-")
-        return lambda text: make_engine(text, work, yogc_path=yogc)
+        return lambda text: make_engine(text, work, yogc_path=yogc, workers=1)
     from .pdp import ReferencePDP
     return ReferencePDP
 
@@ -294,7 +294,12 @@ def cmd_serve(args) -> int:
         key_id, _, path = spec.partition(":")
         keys[key_id] = _read_hex(path)
     work = tempfile.mkdtemp(prefix="yog-sidecar-")
-    manager = PolicyManager(lambda text: make_engine(text, work, yogc_path=args.yogc, prefer=args.engine), keys)
+    manager = PolicyManager(
+        lambda text: make_engine(text, work, yogc_path=args.yogc, prefer=args.engine,
+                                 workers=args.engine_workers, max_queue_depth=args.max_queue_depth,
+                                 eval_timeout_ms=args.eval_timeout_ms),
+        keys,
+    )
     if args.bundle:
         with open(args.bundle, encoding="utf-8") as handle:
             manager.load_bundle(json.load(handle))
@@ -381,6 +386,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("serve"); p.set_defaults(run=cmd_serve)
     p.add_argument("--bundle"); p.add_argument("--pub", action="append", required=True, help="KEY_ID:PUBLIC_KEY_FILE")
     p.add_argument("--yogc"); p.add_argument("--engine", choices=["yogc", "library"], default="yogc")
+    p.add_argument("--engine-workers", type=int, default=None)
+    p.add_argument("--max-queue-depth", type=int, default=64)
+    p.add_argument("--eval-timeout-ms", type=int, default=5000)
     p.add_argument("--audit"); p.add_argument("--host", default="127.0.0.1"); p.add_argument("--port", type=int, default=8787)
     p.add_argument("--cache-ttl", type=float, default=30.0); p.add_argument("--bundle-dir")
     p.add_argument("--decision-log", help="write OPA-shaped decision log lines to this file")

@@ -3,7 +3,7 @@
 Usage:  python fake_yogc.py MODE validate POLICY
         python fake_yogc.py MODE batch-json POLICY
 
-Modes: ok | crash | hang | garbage | bad_compile | crash_after_one
+Modes: ok | crash | hang | stall_before_read | garbage | bad_compile | crash_after_one
 The answer to a request is ALLOW when the resource starts with "ok", REQUIRE_APPROVAL for "deploy",
 otherwise DENY; a request with args.bad set returns a request-level error.
 """
@@ -21,6 +21,8 @@ if command == "validate":
     sys.exit(0)
 
 served = 0
+if mode == "stall_before_read":
+    time.sleep(60)
 for line in sys.stdin:
     served += 1
     if mode == "crash":
