@@ -92,16 +92,22 @@ Do **not** claim any of the following as verified until fresh evidence is linked
 
 No row is marked passed until the corresponding workflow run and JSON artifact
 are available. The matrix workflow records commit SHA and platform in each JSON.
-The local Linux attempt at `f045af49bfa725cf7333c856272a8a4bd483ffc6` ran
-`git clone -q --no-hardlinks /home/user3/yog_u12 /tmp/yog-u12-gate.BsHa8g/repo`
-then `python3 tools/gates/verify.py full --repo /tmp/yog-u12-gate.BsHa8g/repo`
-and exited 1: ABI check passed, while both CMake configure steps reported
-`MISSING TOOL`; no test counts were produced. Its failure record is the local, ignored artifact
-`evidence/verify-full-f045af49bfa725cf7333c856272a8a4bd483ffc6.json`.
+The local Linux full-gate attempt at `6a54db04b82e21dcbc039fa0932d62fde9f1b9cc`
+exited 1. ABI, sanitized C build/tests (11/11), all five oracles, Python
+bindings (15/15), and the integration command (11 passed, 1 skipped) ran. The
+gate's Python step exited 1 without leaving its JUnit report; a separate run of
+the same suite under `CI=true` with a real local engine passed 1,797 tests with
+6 skips and 2 warnings. The local full gate also lacked Cargo and Clang, Docker
+socket access was denied, and its integration skip audit flagged the unavailable
+Docker daemon. The Python run had five gate-allowed skips and one unavailable
+ffmpeg skip. The full-gate failure record is the local, ignored artifact
+`evidence/verify-full-6a54db04b82e21dcbc039fa0932d62fde9f1b9cc.json`; the
+separate Python log and JUnit report are `evidence/python-ci-b8b49ed.log` and
+`evidence/python-ci-b8b49ed.xml`. This is a failed local run, not Actions evidence.
 
 | OS | Commit SHA | Test counts | Allowed skips | Unexpected skips | Failures | Workflow URL | Evidence artifact | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Linux | Pending Actions run | Pending | Pending | Pending | Pending | Pending | Pending | NOT VERIFIED |
+| Linux (local) | `6a54db0` | C 11/11; 5/5 oracles; bindings 15/15; integration 11 passed / 1 skipped; separate Python CI run 1,797 passed | 5 in separate Python run | ffmpeg unavailable; Docker daemon unavailable | Gate Python step had no JUnit; Cargo/Clang missing; Docker socket denied | None (local) | `evidence/verify-full-6a54db04b82e21dcbc039fa0932d62fde9f1b9cc.json` | FAILED; Actions NOT VERIFIED |
 | macOS | Pending Actions run | Pending | Pending | Pending | Pending | Pending | Pending | NOT VERIFIED |
 | Windows | Pending Actions run | Pending | Pending | Pending | Pending | Pending | Pending | NOT VERIFIED |
 
