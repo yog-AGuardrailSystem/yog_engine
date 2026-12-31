@@ -110,5 +110,21 @@ def test_shared_library_fallback_skips_sanitized_builds(tmp_path, monkeypatch):
     assert _shared_library() == str(tmp_path / "yog" / "build-custom" / "libyog.so")
 
 
+@pytest.mark.parametrize("sanitize", ["ON", "thread"])
+def test_shared_library_fallback_skips_sanitized_plain_build(tmp_path, monkeypatch, sanitize):
+    import sys
+    monkeypatch.delenv("YOG_LIBRARY", raising=False)
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    build = tmp_path / "yog" / "build"
+    build.mkdir(parents=True)
+    (build / "CMakeCache.txt").write_text(f"YOG_SANITIZE:BOOL={sanitize}\n", encoding="utf-8")
+    (build / "libyog.so").write_bytes(b"sanitized")
+    assert _shared_library() is None
+    release = tmp_path / "yog" / "build-release"
+    release.mkdir()
+    (release / "libyog.so").write_bytes(b"release")
+    assert _shared_library() == str(release / "libyog.so")
+
+
 def test_check_mode_exits_zero_on_a_matching_tree():
     assert abi_snapshot.main(["--check"]) == 0

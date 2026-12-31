@@ -235,7 +235,6 @@ def test_make_engine_uses_unique_immutable_policy_files(tmp_path):
     policy_text = "fact a(1)\n"
     first = make_engine(policy_text, str(tmp_path), yogc_path=FAKE + ["ok"], workers=1)
     first_path = Path(first._backends[0]._policy)
-    first.close()
     second = make_engine(policy_text, str(tmp_path), yogc_path=FAKE + ["ok"], workers=1)
     second_path = Path(second._backends[0]._policy)
     try:
@@ -245,6 +244,15 @@ def test_make_engine_uses_unique_immutable_policy_files(tmp_path):
     finally:
         first.close()
         second.close()
+    assert not first_path.exists()
+    assert not second_path.exists()
+
+
+def test_make_engine_removes_policy_snapshot_when_construction_fails(tmp_path):
+    work = tmp_path / "work"
+    with pytest.raises(EngineError):
+        make_engine("fact a(1)\n", str(work), yogc_path=FAKE + ["bad_compile"], workers=1)
+    assert list(work.glob("policy-*.yog")) == []
 
 
 def test_make_engine_library_sets_native_timeout_budget_and_translates_timeout(tmp_path, monkeypatch):
@@ -323,6 +331,61 @@ def test_pool_cancelled_item_does_not_corrupt_next_result():
         assert created[0].closed
     finally:
         release.set()
+        pool.close()
+
+
+def test_pool_completion_at_deadline_does_not_poison_worker(monkeypatch):
+    """A worker finishing right at the deadline must not keep a backend killed by the timeout."""
+    import types
+    real_threading = engine_mod.threading
+
+    class _SlowSetEvent(real_threading.Event):
+        slow_next = True
+
+        def set(self):
+            if type(self).slow_next:
+                type(self).slow_next = False
+                time.sleep(0.5)
+            super().set()
+
+    monkeypatch.setattr(engine_mod, "threading", types.SimpleNamespace(
+        Event=_SlowSetEvent, Lock=real_threading.Lock, Thread=real_threading.Thread))
+    created = []
+
+    class _Backend:
+        def __init__(self):
+            self.closed = False
+
+        def check(self, request):
+            if self.closed:
+                raise EngineError("the engine is closed")
+            return {"decision": "ALLOW", "reason": f"echo:{request.get('resource')}",
+                    "matched_line": 1, "policy_version": 1, "obligations": []}
+
+        def close(self):
+            self.closed = True
+
+        def kill_now(self):
+            self.closed = True
+
+    def factory():
+        backend = _Backend()
+        created.append(backend)
+        return backend
+
+    pool = engine_mod.PooledEngine(
+        factory, workers=1, max_queue_depth=2, eval_timeout_ms=50)
+    try:
+        try:
+            first = pool.check(dict(REQ, resource="ok_first"))
+        except engine_mod.EngineTimeoutError:
+            first = None
+        if first is not None:
+            assert first["reason"] == "echo:ok_first"
+        result = pool.check(dict(REQ, resource="ok_second"))
+        assert result["reason"] == "echo:ok_second"
+        assert not created[-1].closed
+    finally:
         pool.close()
 
 
@@ -515,12 +578,16 @@ def test_reload_during_concurrent_eval_is_consistent():
     def evaluate():
         while not stop.is_set():
             for request in requests:
-                loaded = manager.current
+                loaded = manager.acquire_current()
+                if loaded is None:
+                    continue
                 try:
                     result = loaded.engine.check(request)
                 except BaseException as exc:
                     failures.append(("exception", type(exc).__name__, str(exc), request))
                     continue
+                finally:
+                    manager.release(loaded)
                 decision = result.get("decision")
                 key = (request["actor"], request["resource"])
                 if decision not in allowed_decisions[key]:

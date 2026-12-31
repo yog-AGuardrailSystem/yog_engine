@@ -17,7 +17,7 @@ import pytest
 from yog_platform import audit as audit_mod
 from yog_platform import bundle, cache, ed25519, policy, sidecar
 from yog_platform.decision_log import DecisionLog
-from yog_platform.engine import EngineError, YogcEngine
+from yog_platform.engine import EngineError, EngineTimeoutError, YogcEngine
 
 HERE = Path(__file__).parent
 FAKE = [sys.executable, str(HERE / "fake_yogc.py")]
@@ -128,6 +128,76 @@ def test_engine_garbage_output_is_an_error():
         with pytest.raises(EngineError, match="malformed"):
             engine.check(REQ)
     finally:
+        engine.close()
+
+
+def test_engine_backend_deadline_is_classified_as_a_timeout():
+    engine = YogcEngine(FAKE + ["hang"], "policy.yog", timeout=0.2)
+    try:
+        with pytest.raises(EngineTimeoutError, match="EVAL_TIMEOUT"):
+            engine.check(REQ)
+    finally:
+        engine.close()
+
+
+def test_engine_kill_now_during_restart_kills_the_new_process(monkeypatch):
+    from yog_platform import engine as engine_mod
+
+    engine = YogcEngine(FAKE + ["stall_before_read"], "policy.yog", timeout=5)
+    spawned = []
+    release = threading.Event()
+    spawn_started = threading.Event()
+    real_popen = engine_mod.subprocess.Popen
+
+    class _SlowPopen:
+        def __init__(self, *args, **kwargs):
+            self._inner = real_popen(*args, **kwargs)
+            spawned.append(self._inner)
+            spawn_started.set()
+            assert release.wait(5.0), "test did not release Popen"
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    monkeypatch.setattr(engine_mod.subprocess, "Popen", _SlowPopen)
+    checker = None
+    try:
+        # Force the next check to restart by killing the current child first.
+        engine._proc.kill()
+        engine._proc.wait()
+        outcome = {}
+        big = dict(REQ, resource="ok_" + "x" * 200_000)
+
+        def run_check():
+            try:
+                engine.check(big)
+            except BaseException as exc:
+                outcome["exc"] = exc
+
+        checker = threading.Thread(target=run_check, daemon=True)
+        checker.start()
+        assert spawn_started.wait(2.0), "restart never started a new process"
+        killer = threading.Thread(target=engine.kill_now, daemon=True)
+        killer.start()
+        time.sleep(0.05)
+        release.set()
+        checker.join(timeout=2.0)
+        killer.join(timeout=2.0)
+        assert not killer.is_alive()
+        assert not checker.is_alive(), "kill_now missed the restarted process and left check blocked"
+        assert isinstance(outcome.get("exc"), EngineError), outcome
+        assert spawned, "restart did not spawn a process"
+        spawned[0].wait(timeout=2.0)
+        assert spawned[0].poll() is not None, "restarted child survived kill_now"
+    finally:
+        release.set()
+        for proc in spawned:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+        if checker is not None:
+            checker.join(timeout=2.0)
         engine.close()
 
 
@@ -276,6 +346,40 @@ def test_engine_faults_never_become_an_allow(tmp_path, exc, status):
     assert "yog_decisions_deny_total 1" in car.metrics_text()
     manager.current.engine.fail = None
     assert post(car, REQ)[1]["decision"] == "ALLOW"               # and it recovers
+
+
+def test_malformed_engine_result_is_audited_and_denied(tmp_path):
+    class _BadResultEngine:
+        def __init__(self, text):
+            self.closed = False
+
+        def check(self, request):
+            return None
+
+        def close(self):
+            self.closed = True
+
+    manager = policy.PolicyManager(_BadResultEngine, KEYS)
+    manager.load_bundle(doc(1))
+    log = audit_mod.AuditLog(str(tmp_path / "audit.log"))
+    decision_log = DecisionLog(str(tmp_path / "decisions.log"))
+    car = sidecar.Sidecar(manager, audit=log, decision_log=decision_log)
+    try:
+        status, body = post(car, dict(REQ, request_id="req-bad-result"))
+        assert status == 500 and body["decision"] == "DENY"
+        assert body["request_id"] == "req-bad-result"
+        assert body["policy_hash"] == manager.current.policy_hash
+        lines = Path(log.path).read_text().splitlines()
+        assert len(lines) == 1
+        record = json.loads(lines[0])
+        assert record["decision"] == "DENY" and record["error"] is True
+        logged = [json.loads(line) for line in Path(decision_log._path).read_text().splitlines()]
+        assert len(logged) == 1 and logged[0]["result"]["decision"] == "DENY"
+        metrics = car.metrics_text()
+        assert "yog_internal_errors_total 1" in metrics
+        assert "yog_decisions_deny_total 1" in metrics
+    finally:
+        manager.close()
 
 
 def test_engine_timeout_is_audited_and_denied(tmp_path):
