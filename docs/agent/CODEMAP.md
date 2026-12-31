@@ -16,9 +16,11 @@
 | `yog/tools` | `yogc` CLI, lexer dump |
 | `reference/yog_ref.py` | reference interpreter used as the oracle |
 | `bindings/{python,rust,wasm}` | thin wrappers over the ABI |
-| `yog_platform/engine.py`, `pdp.py` | engine backends and decision interface |
+| `yog_platform/engine.py`, `pdp.py` | engine backends, `PooledEngine` bounded worker pool/timeouts/backpressure, decision interface |
 | `yog_platform/gateway.py` | enforcement point; `adapters/` frameworks; `mcp_proxy.py` stdio MCP |
 | `yog_platform/sidecar.py` | HTTP service |
+| `yog_platform/authz_server.py` | loopback authorization service for `mcp-gateway/` |
+| `mcp-gateway/` | Go MCP gateway: transport, identity, credentials, aggregation |
 | `bundle.py`, `ed25519.py`, `policy.py`, `imports.py` | signed bundles, loading, reload, rollback |
 | `approvals.py`, `audit.py`, `delegation.py`, `cache.py` | approvals, hash-chain log, delegation, cache |
 | `extractors/`, `url_reputation.py`, `provenance.py`, `info_flow.py`, `history.py` | trusted facts |
@@ -28,6 +30,8 @@
 | `claude_hook.py` | Claude Code PreToolUse enforcement |
 | `deploy/` | Dockerfile, Kubernetes |
 | `tests/platform`, `tests/security`, `tests/soak`, `tests/integration`, `tests/golden`, `yog/tests` | see TESTING.md |
+| `yog/tests/api/test_thread_safety.c` | shared-handle concurrent evaluation and reload stress test (run under TSan) |
+| `benchmarks/engine_pool_scaling.py` | worker-pool throughput, tail latency and determinism evidence |
 
 ## Where to start on a bug
 | Symptom | Look at |

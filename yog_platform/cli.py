@@ -27,7 +27,7 @@ def _engine_factory(yogc: Optional[str]):
         from .engine import make_engine
         import tempfile
         work = tempfile.mkdtemp(prefix="yog-tool-")
-        return lambda text: make_engine(text, work, yogc_path=yogc)
+        return lambda text: make_engine(text, work, yogc_path=yogc, workers=1)
     from .pdp import ReferencePDP
     return ReferencePDP
 
@@ -219,6 +219,45 @@ def _decision_log(args):
                        redact=None if args.decision_log_raw else redact_values)
 
 
+def cmd_authz(args) -> int:
+    from .audit import AuditLog
+    from .authz_server import AuthzService, make_authz_server
+    from .engine import make_engine
+    from .policy import PolicyManager
+    from .schema import Schema
+    from .sidecar import Sidecar
+    import tempfile
+
+    token = os.environ.get(args.token_env, "")
+    keys = {}
+    for spec in args.pub:
+        key_id, _, path = spec.partition(":")
+        keys[key_id] = _read_hex(path)
+    work = tempfile.mkdtemp(prefix="yog-authz-")
+    manager = PolicyManager(
+        lambda text: make_engine(text, work, yogc_path=args.yogc, prefer=args.engine,
+                                 workers=args.engine_workers), keys)
+    with open(args.bundle, encoding="utf-8") as handle:
+        manager.load_bundle(json.load(handle))
+    tools = None
+    if args.tools:
+        with open(args.tools, encoding="utf-8") as handle:
+            tools = json.load(handle)
+    env = dict(item.split("=", 1) for item in args.env or [])
+    sidecar = Sidecar(manager, audit=AuditLog(args.audit))
+    service = AuthzService(sidecar, tools=tools, env=env, schema=Schema.load(args.schema) if args.schema else None)
+    server = make_authz_server(service, token, args.host, args.port)
+    print(f"yog authz listening on http://{args.host}:{server.server_address[1]}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        manager.close()
+    return 0
+
+
 def cmd_serve(args) -> int:
     from .audit import AuditLog
     from .auth import (
@@ -294,7 +333,12 @@ def cmd_serve(args) -> int:
         key_id, _, path = spec.partition(":")
         keys[key_id] = _read_hex(path)
     work = tempfile.mkdtemp(prefix="yog-sidecar-")
-    manager = PolicyManager(lambda text: make_engine(text, work, yogc_path=args.yogc, prefer=args.engine), keys)
+    manager = PolicyManager(
+        lambda text: make_engine(text, work, yogc_path=args.yogc, prefer=args.engine,
+                                 workers=args.engine_workers, max_queue_depth=args.max_queue_depth,
+                                 eval_timeout_ms=args.eval_timeout_ms),
+        keys,
+    )
     if args.bundle:
         with open(args.bundle, encoding="utf-8") as handle:
             manager.load_bundle(json.load(handle))
@@ -320,7 +364,7 @@ def cmd_serve(args) -> int:
                     sidecar.cache.clear()
                 stop.wait(args.sync_interval)
         threading.Thread(target=loop, daemon=True).start()
-    server = make_server(sidecar, args.host, args.port, tls=tls)
+    server = make_server(sidecar, args.host, args.port, tls=tls, max_connections=args.max_connections)
     scheme = "https" if tls is not None else "http"
     print(f"yog sidecar listening on {scheme}://{args.host}:{server.server_address[1]}", flush=True)
     try:
@@ -378,9 +422,22 @@ def main(argv=None) -> int:
     q.add_argument("--expected-count", type=int, help="expected number of records (detects tail truncation)")
     q.add_argument("--expected-last-hash", help="expected hash of the last record (detects tail truncation)")
 
+    a = sub.add_parser("authz", help="loopback authorization service for the MCP gateway")
+    a.set_defaults(run=cmd_authz)
+    a.add_argument("--bundle", required=True); a.add_argument("--pub", action="append", required=True)
+    a.add_argument("--yogc"); a.add_argument("--engine", choices=["yogc", "library"], default="yogc")
+    a.add_argument("--audit", required=True); a.add_argument("--host", default="127.0.0.1")
+    a.add_argument("--port", type=int, default=8788); a.add_argument("--engine-workers", type=int, default=None)
+    a.add_argument("--token-env", default="YOG_AUTHZ_TOKEN"); a.add_argument("--tools"); a.add_argument("--schema")
+    a.add_argument("--env", action="append", help="KEY=VALUE added to every request's env")
+
     p = sub.add_parser("serve"); p.set_defaults(run=cmd_serve)
     p.add_argument("--bundle"); p.add_argument("--pub", action="append", required=True, help="KEY_ID:PUBLIC_KEY_FILE")
     p.add_argument("--yogc"); p.add_argument("--engine", choices=["yogc", "library"], default="yogc")
+    p.add_argument("--engine-workers", type=int, default=None)
+    p.add_argument("--max-queue-depth", type=int, default=64)
+    p.add_argument("--eval-timeout-ms", type=int, default=5000)
+    p.add_argument("--max-connections", type=int, default=256)
     p.add_argument("--audit"); p.add_argument("--host", default="127.0.0.1"); p.add_argument("--port", type=int, default=8787)
     p.add_argument("--cache-ttl", type=float, default=30.0); p.add_argument("--bundle-dir")
     p.add_argument("--decision-log", help="write OPA-shaped decision log lines to this file")

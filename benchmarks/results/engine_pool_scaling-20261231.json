@@ -1,0 +1,58 @@
+{
+  "generated_at": "2026-12-31T02:17:01+00:00",
+  "git_commit": "49c8c292a732ed13d3e3670f469869428bc84257",
+  "host_cores": 16,
+  "platform": "Linux-7.3.10-arch1-1-x86_64-with-glibc2.44",
+  "python_version": "3.14.10",
+  "policy": "fanout-30",
+  "requests_per_thread": 100,
+  "concurrency": 16,
+  "workers": [
+    {
+      "workers": 1,
+      "requests": 1600,
+      "seconds": 2.0144,
+      "rps": 794.3,
+      "p50_ms": 19.0078,
+      "p99_ms": 36.9803,
+      "p999_ms": 41.0787
+    },
+    {
+      "workers": 2,
+      "requests": 1600,
+      "seconds": 1.1701,
+      "rps": 1367.39,
+      "p50_ms": 11.0054,
+      "p99_ms": 19.6131,
+      "p999_ms": 20.9595
+    },
+    {
+      "workers": 4,
+      "requests": 1600,
+      "seconds": 0.5915,
+      "rps": 2704.92,
+      "p50_ms": 5.3781,
+      "p99_ms": 9.351,
+      "p999_ms": 10.8643
+    },
+    {
+      "workers": 8,
+      "requests": 1600,
+      "seconds": 0.3989,
+      "rps": 4011.43,
+      "p50_ms": 3.7047,
+      "p99_ms": 5.4864,
+      "p999_ms": 5.7058
+    },
+    {
+      "workers": 16,
+      "requests": 1600,
+      "seconds": 0.3324,
+      "rps": 4813.0,
+      "p50_ms": 3.1014,
+      "p99_ms": 6.2938,
+      "p999_ms": 7.6081
+    }
+  ],
+  "all_results_correct": true
+}

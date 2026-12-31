@@ -11,6 +11,9 @@ and the test that checks it.
 | Policy author | trusted | writes and reviews policies; policies are untrusted *input to the compiler* (limits apply) |
 | Engine (`libyog`, `yogc`) | trusted | pure, deterministic, fail-closed |
 | Gateway | trusted | the enforcement point: builds requests, enforces decisions and obligations, holds credentials |
+| MCP gateway (`mcp-gateway/`) | trusted | Go transport, verified identity and credential broker in front of upstream MCP servers |
+| Authorization service (`yog_platform/authz_server.py`) | trusted | loopback-only decision service for the MCP gateway; never receives downstream credentials |
+| Upstream MCP server | untrusted | may return hostile or secret-bearing output; never sees the agent's identity token or other upstreams' credentials |
 | Sidecar | trusted | hosts the engine, verifies and loads bundles, writes the audit log |
 | State provider | trusted for the values it supplies | owns counters and flags; YOG only reads them |
 | Approver | trusted human or system | authenticated; may only approve a specific request |
@@ -42,6 +45,13 @@ agent can reach a tool without passing through the gateway.
 | T16 | Approver impersonation | approval endpoint authenticates the approver; token carries approver id | deployment rule |
 | T17 | PDP down or slow | gateway fails closed: timeout and any error mean DENY | `sidecar` fault tests |
 | T18 | Rollback to an older, weaker policy | bundle `policy_version` must not decrease | `bundle` tests |
+
+The MCP gateway boundary is **agent → gateway → authorization service / upstream**. The agent reaches
+upstream MCP servers only through the gateway; the gateway asks the loopback authorization service for every
+call and for filtered listings, and talks to upstreams with credentials the agent never sees. An error,
+timeout, overload, cancel or unreachable authorization service is a denial. Upstream tool output is untrusted
+input. Redaction matches a secret literally, JSON-escaped or base64; an upstream that splits or otherwise
+encodes a secret can get it through.
 
 ## 3. Deployment rules (required for the guarantees above)
 
