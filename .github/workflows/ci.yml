@@ -93,7 +93,7 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          python -m pip install pytest
+          python -m pip install -r requirements-test.txt
           YOGC="$PWD/$YOGC" python -m pytest tests/platform -q
 
       - name: Benchmark smoke test
@@ -312,6 +312,7 @@ jobs:
 
       - name: Check built engine artifacts
         run: |
+          chmod +x "$YOGC"
           test -x "$YOGC"
           test -f "$YOG_LIBRARY"
           "$YOGC" --version
